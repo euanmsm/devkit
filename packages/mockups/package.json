@@ -1,0 +1,35 @@
+{
+  "name": "@euanmsm/mockups",
+  "version": "0.0.0",
+  "description": "Page mockups as plain HTML files using a repository's real styles, with comments left in the browser that reach Claude Code",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/euanmsm/devkit.git",
+    "directory": "packages/mockups"
+  },
+  "bin": {
+    "mockups": "bin/mockups.mjs"
+  },
+  "exports": {
+    "./vite": "./src/vite.mjs",
+    "./class-names": "./src/class-names.mjs",
+    "./overlay/embed.js": "./overlay/embed.js",
+    "./overlay/overlay.css": "./overlay/overlay.css"
+  },
+  "files": [
+    "bin",
+    "src",
+    "overlay",
+    "client",
+    "templates"
+  ],
+  "engines": {
+    "node": ">=22.11"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "lightningcss": "1.33.0"
+  }
+}

@@ -4,8 +4,10 @@ Repository tooling shared across LiteByte projects — the hooks, checks and sca
 that keep a codebase honest, pulled out of the repos that grew them so each one
 no longer carries its own copy.
 
-Everything here is a command-line tool. Nothing imports application code, and
-nothing here ends up in a production bundle.
+Everything here is a command-line tool, and nothing here ends up in a production
+bundle. The one package that touches application code is `@euanmsm/mockups`: it
+serves the app's stylesheets and plugs into its Vite dev server, but only while
+developing.
 
 ## The packages
 
@@ -18,6 +20,7 @@ nothing here ends up in a production bundle.
 | [`@euanmsm/vouch`](packages/vouch)         | Lets named packages run install scripts while blocking everyone else                    |
 | [`@euanmsm/wt`](packages/wt)               | Runs git worktrees side by side, each with its own ports, env files and database        |
 | [`@euanmsm/crib`](packages/crib)           | Terminal cheat sheets for everyday CLIs, plus short courses with practice               |
+| [`@euanmsm/mockups`](packages/mockups)     | Page mockups in the app's real styles, with browser comments that reach Claude Code     |
 | [`@euanmsm/skills`](packages/skills)       | Writes shared Claude Code skills into a repository from one config file                 |
 | [`@euanmsm/dead-code`](packages/dead-code) | Finds dead code with knip, sets known false positives apart, and checks just a branch   |
 | [`@euanmsm/devkit-core`](packages/core)    | Config loading the others share. Not useful on its own                                  |
@@ -36,6 +39,10 @@ mkdir -p .devkit
 cp node_modules/@euanmsm/terse/terse.example.json \
    .devkit/terse.json
 ```
+
+The exception is `@euanmsm/mockups`, which keeps its settings in
+`.mockups/config.json` beside the mockups and comments it manages, and writes
+that file with `npx mockups init`.
 
 Every package works without that file — it falls back to sensible defaults, or
 in the case of the allowlist, to doing nothing at all. The config is how you

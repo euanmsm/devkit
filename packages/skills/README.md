@@ -19,6 +19,7 @@ Full documentation — exactly how each skill works and every option it takes:
 - [code-review](docs/code-review.md)
 - [dead-code](docs/dead-code.md)
 - [issues](docs/issues.md)
+- [mockups](docs/mockups.md)
 - [pr](docs/pr.md)
 - [reading-order](docs/reading-order.md)
 - [review-page](docs/review-page.md)
@@ -77,6 +78,7 @@ are never reported as edited. Without it, add the generated paths to
 | `clean-comments`       | Fixes comment debt found by [`@euanmsm/terse`](../terse), fanning out to parallel agents on a big change. Needs terse             |
 | `code-review`          | Deep multi-agent review of a branch or named files, every finding checked by a second agent trying to disprove it                 |
 | `dead-code`            | Finds, verifies and removes dead code with [`@euanmsm/dead-code`](../dead-code), keeping recorded false positives out. Needs it   |
+| `mockups`              | Writes mockup states in `.mockups/` and picks up the comments left on them, with [`@euanmsm/mockups`](../mockups). Needs it       |
 | `issues`               | How to write, link and plan Linear and GitHub issues: titles, leaf and parent templates, writing style and status                 |
 | `pr`                   | Opens the PR with a summary and a Manual QA checklist whose every step is checked against the code                                |
 | `reading-order`        | Writes an ordered list of links to the branch's changed files, so a reviewer reads them in the order that explains the change     |
@@ -186,6 +188,14 @@ with its reason. A file `sync` generates, such as a `.workflow.js`, is loaded by
 its path, so dead-code lists it as known rather than unused, and the skill never
 deletes one. When the skill is enabled, the code review's `dead-code` lens loads
 it. [docs/dead-code.md](docs/dead-code.md) covers the rest.
+
+### `mockups`
+
+No options. `sync` writes `<skillsDir>/mockups/SKILL.md`, which explains how
+pages, states and shells are laid out in `.mockups/`, and how to list and
+resolve comments with `npx --no-install mockups comments`. It stops at its first
+step, with the install command, when the package is missing.
+[docs/mockups.md](docs/mockups.md) covers the rest.
 
 ### `issues`
 
