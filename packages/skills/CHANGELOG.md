@@ -1,5 +1,13 @@
 # @euanmsm/skills
 
+## 0.12.0
+
+### Minor Changes
+
+- 81b4158: Add the `mockups` skill, which teaches an agent how mockups are laid
+  out in `.mockups/` and how to pick up the comments left on them with
+  `@euanmsm/mockups`.
+
 ## 0.11.0
 
 ### Minor Changes
