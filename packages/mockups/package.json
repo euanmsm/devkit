@@ -1,6 +1,6 @@
 {
   "name": "@euanmsm/mockups",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Page mockups as plain HTML files using a repository's real styles, with comments left in the browser that reach Claude Code",
   "type": "module",
   "license": "MIT",
