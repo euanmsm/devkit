@@ -186,6 +186,19 @@ export const SKILLS = {
     values: (options) => ({ typecheck: options.typecheck }),
   },
 
+  mockups: {
+    defaults: {},
+    requires: '@euanmsm/mockups',
+    files: [
+      {
+        template: 'mockups/SKILL.md',
+        dir: 'skillsDir',
+        path: 'mockups/SKILL.md',
+      },
+    ],
+    values: () => ({}),
+  },
+
   issues: {
     defaults: {
       name: 'issues',
