@@ -29,16 +29,16 @@ export function repoRoot(start = process.cwd()) {
 }
 
 /**
- * Reads a JSON config file from the repository's .devkit directory.
+ * Reads a JSON config file from the repository root.
  *
- * @param name - Config file name, such as `vouch.json`
+ * @param name - Config file name, such as `vouch.config.json`
  * @param fallback - Value to return when the file is absent
  * @param root - Repository root, defaulting to a discovered one
  * @returns The parsed config, or the fallback
  * @throws When the file exists but does not parse
  */
 export function loadConfig(name, fallback = null, root = repoRoot()) {
-  const path = join(root, '.devkit', name);
+  const path = join(root, name);
   if (!existsSync(path)) return fallback;
 
   try {

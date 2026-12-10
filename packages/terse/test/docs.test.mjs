@@ -23,14 +23,13 @@ const CHUNKS = join(HERE, '..', 'chunks');
 /**
  * Builds the contract inside a repo configured the given way.
  *
- * @param config - Contents of `.devkit/terse.json`
+ * @param config - Contents of `terse.config.json`
  * @returns The generated markdown
  */
 function buildWith(config) {
   const root = mkdtempSync(join(tmpdir(), 'terse-'));
   mkdirSync(join(root, '.git'));
-  mkdirSync(join(root, '.devkit'));
-  writeFileSync(join(root, '.devkit', 'terse.json'), JSON.stringify(config));
+  writeFileSync(join(root, 'terse.config.json'), JSON.stringify(config));
 
   const script = `const m = await import(${JSON.stringify(DOCS)});process.stdout.write(m.build());`;
 

@@ -11,7 +11,7 @@ import { dirname, join, resolve, win32 } from 'node:path';
 
 import { loadConfig, repoRoot } from './repo.mjs';
 
-const CONFIG_NAME = 'vouch.json';
+const CONFIG_NAME = 'vouch.config.json';
 const DEFAULT_TIMEOUT_MS = 300_000;
 
 /**
@@ -123,13 +123,11 @@ export function main() {
   try {
     top = repoRoot();
   } catch {
-    // No .git, as in a Docker build or a tarball: a project holds .devkit.
+    // No .git, as in a Docker build or a tarball: a project holds the config.
   }
   const dirs = searchDirs(process.cwd(), top);
   const configRoot =
-    top ??
-    dirs.find((dir) => existsSync(join(dir, '.devkit', CONFIG_NAME))) ??
-    dirs[0];
+    top ?? dirs.find((dir) => existsSync(join(dir, CONFIG_NAME))) ?? dirs[0];
   const config = loadConfig(CONFIG_NAME, { allowed: [] }, configRoot);
   const entries = config?.allowed ?? [];
   const malformed =
@@ -137,15 +135,13 @@ export function main() {
     entries.some((entry) => typeof entry?.pkg !== 'string');
   if (malformed) {
     console.error(
-      `.devkit/${CONFIG_NAME} must hold an "allowed" list of entries with a string "pkg" field.`,
+      `${CONFIG_NAME} must hold an "allowed" list of entries with a string "pkg" field.`,
     );
     process.exit(1);
   }
 
   if (entries.length === 0) {
-    console.log(
-      `No allowlist entries in .devkit/${CONFIG_NAME} — nothing to run.`,
-    );
+    console.log(`No allowlist entries in ${CONFIG_NAME} — nothing to run.`);
     return;
   }
 

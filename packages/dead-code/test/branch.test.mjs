@@ -127,7 +127,7 @@ describe('dead-code branch', () => {
 
   test('applies known entries after the subtraction', () => {
     const root = onBranch({
-      '.devkit/dead-code.json': {
+      'dead-code.config.json': {
         known: [{ path: 'lib', names: ['alsoUsed'], reason: 'kept' }],
       },
     });
@@ -261,7 +261,7 @@ describe('dead-code branch in a monorepo', () => {
     });
     write(join(root, 'apps/web/src/index.ts'), 'export const w = 1;\n');
     write(join(root, 'apps/web/src/stray.ts'), 'export const s = 1;\n');
-    write(join(root, '.devkit/dead-code.json'), { workspaces: ['apps/web'] });
+    write(join(root, 'dead-code.config.json'), { workspaces: ['apps/web'] });
     commit(root);
 
     const { status, json } = report(root, ['branch', 'main']);
@@ -289,7 +289,7 @@ describe('dead-code branch in a monorepo', () => {
     });
     write(join(root, 'apps/web/src/index.ts'), 'export const w = 1;\n');
     write(join(root, 'apps/web/src/stray.ts'), 'export const s = 1;\n');
-    write(join(root, '.devkit/dead-code.json'), { workspaces: ['apps/web'] });
+    write(join(root, 'dead-code.config.json'), { workspaces: ['apps/web'] });
     commit(root);
 
     const { status, json } = report(root, ['branch', 'main']);
@@ -449,10 +449,10 @@ describe('dead-code branch and renames', () => {
     const root = onBranch({
       ...BARE,
       ...app,
-      '.devkit/dead-code.json': { directory: 'app' },
+      'dead-code.config.json': { directory: 'app' },
     });
     git(root, 'mv', 'app', 'web');
-    write(join(root, '.devkit/dead-code.json'), { directory: 'web' });
+    write(join(root, 'dead-code.config.json'), { directory: 'web' });
     commit(root);
 
     const { status, json } = report(root, ['branch', 'main']);
@@ -483,10 +483,10 @@ describe('dead-code branch and renames', () => {
         main: 'src/index.ts',
       },
       ...pkg,
-      '.devkit/dead-code.json': { workspaces: ['packages/a'] },
+      'dead-code.config.json': { workspaces: ['packages/a'] },
     });
     git(root, 'mv', 'packages/a', 'packages/b');
-    write(join(root, '.devkit/dead-code.json'), { workspaces: ['packages/b'] });
+    write(join(root, 'dead-code.config.json'), { workspaces: ['packages/b'] });
     commit(root);
 
     const { status, json } = report(root, ['branch', 'main']);
@@ -510,7 +510,7 @@ describe('dead-code branch and renames', () => {
       'legacy/package.json': { name: 'legacy', private: true, type: 'module' },
       // Broken where it was, so treating the new folder as a move fails the run.
       'legacy/knip.json': '{ broken',
-      '.devkit/dead-code.json': { directory: 'web' },
+      'dead-code.config.json': { directory: 'web' },
     });
     git(root, 'rm', '-rq', 'legacy');
     write(join(root, 'web/package.json'), {
@@ -590,7 +590,7 @@ describe('dead-code branch and renames', () => {
       join(root, 'packages/fresh/api.ts'),
       'export function used() {\n  return 1;\n}\n\nexport function unused() {\n  return 2;\n}\n',
     );
-    write(join(root, '.devkit/dead-code.json'), {
+    write(join(root, 'dead-code.config.json'), {
       workspaces: ['packages/fresh'],
     });
     commit(root);

@@ -34,7 +34,7 @@ const PERSON = `${HEADER}\nconst b = 2;\n// We did this.\n`;
 /**
  * Builds a repository with one committed file, one untracked file and noise.
  *
- * @param config - Contents of `.devkit/terse.json`
+ * @param config - Contents of `terse.config.json`
  * @returns The repository root
  */
 function fixture(config = {}) {
@@ -50,7 +50,7 @@ function fixture(config = {}) {
   git('config', 'user.email', 't@example.com');
   git('config', 'user.name', 'Test');
 
-  write('.devkit/terse.json', JSON.stringify(config));
+  write('terse.config.json', JSON.stringify(config));
   write('src/clean.ts', CLEAN);
   write('src/bad.ts', HISTORY_AND_PERSON);
   write('src/types.d.ts', PERSON);

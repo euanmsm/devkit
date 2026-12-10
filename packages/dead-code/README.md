@@ -16,7 +16,7 @@ npm i -D @euanmsm/dead-code
 npx --no-install dead-code init
 ```
 
-`init` writes a starter `.devkit/dead-code.json`. Replace its example entries
+`init` writes a starter `dead-code.config.json`. Replace its example entries
 with your own.
 
 ## Using it
@@ -34,7 +34,7 @@ npx --no-install dead-code why src/lib/date.ts formatDate
 | `dead-code [paths…]`            | One knip run over the configured workspaces. Paths are files or folders, and keep only the findings inside them. A path holding the whole project is a whole run. |
 | `dead-code branch [base]`       | Only findings the branch introduced. Compares the fork point with the working tree, so uncommitted changes count. The default base is below.                      |
 | `dead-code why <file> [export]` | Knip's trace for a file, or for one export in it. A file knip analyses but nothing imports is explained as "Nothing reaches <file>". A folder is a usage error.   |
-| `dead-code init [--force]`      | Writes `.devkit/dead-code.json` from the example.                                                                                                                 |
+| `dead-code init [--force]`      | Writes `dead-code.config.json` from the example.                                                                                                                  |
 
 ### Paths
 
@@ -87,11 +87,11 @@ its packages; in a repository whose JavaScript lives in `web/`, `web/`, when run
 from inside `web/`.
 
 Run from anywhere else, such as the git root of that repository, dead-code stops
-and asks for `directory` in `.devkit/dead-code.json`, the project folder
-relative to the git root. With it set, every command works from any folder.
+and asks for `directory` in `dead-code.config.json`, the project folder relative
+to the git root. With it set, every command works from any folder.
 
 `workspaces` and knip's own config are read from the project folder. The
-`.devkit/dead-code.json` config itself always lives at the git root.
+`dead-code.config.json` config itself always lives at the git root.
 
 ## Branch mode
 
@@ -163,7 +163,7 @@ on `actions/checkout`, or run `git fetch --unshallow`.
 
 ## Config
 
-`.devkit/dead-code.json`. Every key is optional.
+`dead-code.config.json`. Every key is optional.
 
 ```json
 {

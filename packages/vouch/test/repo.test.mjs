@@ -10,13 +10,12 @@ import { describe, test } from 'node:test';
 
 import { loadConfig, repoRoot } from '../src/repo.mjs';
 
-/** Builds a throwaway repo, optionally holding one config file in .devkit. */
+/** Builds a throwaway repo, optionally holding one config file at its root. */
 function fixture(name, contents) {
   const root = mkdtempSync(join(tmpdir(), 'vouch-'));
   mkdirSync(join(root, '.git'));
   mkdirSync(join(root, 'src', 'deep'), { recursive: true });
-  mkdirSync(join(root, '.devkit'));
-  if (name) writeFileSync(join(root, '.devkit', name), contents);
+  if (name) writeFileSync(join(root, name), contents);
   return root;
 }
 
@@ -33,7 +32,7 @@ describe('repoRoot', () => {
 });
 
 describe('loadConfig', () => {
-  test("reads a config out of the repo's .devkit directory", () => {
+  test('reads a config from the repository root', () => {
     const root = fixture('t.json', '{ "a": 1 }');
 
     assert.deepEqual(loadConfig('t.json', null, root), { a: 1 });

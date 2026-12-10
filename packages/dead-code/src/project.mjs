@@ -73,12 +73,12 @@ export function projectDir(root, cwd, directory) {
     const dir = resolve(root, directory);
     if (!existsSync(join(dir, 'package.json')))
       throw new Error(
-        `.devkit/dead-code.json: directory "${directory}" has no package.json.`,
+        `dead-code.config.json: directory "${directory}" has no package.json.`,
       );
     const prefix = inside(root, real(dir));
     if (prefix === null)
       throw new Error(
-        `.devkit/dead-code.json: directory "${directory}" is outside the repository.`,
+        `dead-code.config.json: directory "${directory}" is outside the repository.`,
       );
     return { dir: real(dir), prefix };
   }
@@ -94,7 +94,7 @@ export function projectDir(root, cwd, directory) {
 
   if (!found)
     throw new Error(
-      'No package.json between this folder and the repository root. Run dead-code from the JavaScript project, or set "directory" in .devkit/dead-code.json.',
+      'No package.json between this folder and the repository root. Run dead-code from the JavaScript project, or set "directory" in dead-code.config.json.',
     );
   return { dir: found, prefix: inside(root, found) };
 }

@@ -2,7 +2,7 @@
 // Config Tests
 // ============================================================================
 //
-// Checks that `.devkit/dead-code.json` is validated with errors naming the key.
+// Checks that `dead-code.config.json` is validated with errors naming the key.
 
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
@@ -17,7 +17,7 @@ import {
   validate,
 } from '../src/config.mjs';
 
-const SOURCE = '.devkit/dead-code.json';
+const SOURCE = 'dead-code.config.json';
 
 describe('validate', () => {
   test('fills the defaults when the file is absent', () => {
@@ -49,21 +49,21 @@ describe('validate', () => {
   test('a bad regex names the entry', () => {
     assert.throws(
       () => validate({ known: [{ path: '(', reason: 'x' }] }, SOURCE),
-      /\.devkit\/dead-code\.json: known\[0\]\.path/,
+      /dead-code\.config\.json: known\[0\]\.path/,
     );
   });
 
   test('a missing reason names the entry', () => {
     assert.throws(
       () => validate({ known: [{ path: 'a' }, { path: 'b' }] }, SOURCE),
-      /\.devkit\/dead-code\.json: known\[0\]\.reason/,
+      /dead-code\.config\.json: known\[0\]\.reason/,
     );
   });
 
   test('an unknown top-level key is named', () => {
     assert.throws(
       () => validate({ workspace: ['apps/main'] }, SOURCE),
-      /\.devkit\/dead-code\.json: unknown key "workspace"/,
+      /dead-code\.config\.json: unknown key "workspace"/,
     );
   });
 
@@ -100,7 +100,7 @@ describe('include', () => {
   test('an empty list names the key', () => {
     assert.throws(
       () => validate({ include: [] }, SOURCE),
-      /dead-code\.json: include must name at least one knip issue type/,
+      /dead-code\.config\.json: include must name at least one knip issue type/,
     );
     assert.throws(() => checkInclude([], '--include'), /--include must name/);
   });

@@ -2,7 +2,7 @@
 // Shell Runner
 // ============================================================================
 //
-// Reads .devkit/secure.json and hands it to one of the bash scripts as
+// Reads secure.config.json and hands it to one of the bash scripts as
 // DEVKIT_* variables, so the scripts hold no repo-specific values themselves.
 
 import { spawnSync } from 'node:child_process';
@@ -23,14 +23,14 @@ export function runScript(script) {
   let root, config;
   try {
     root = repoRoot();
-    config = loadConfig('secure.json', {}, root);
+    config = loadConfig('secure.config.json', {}, root);
   } catch (error) {
     fail(error.message);
   }
 
   // A hand-edited config can hold the wrong types, which .join() would crash on.
   if (config === null) {
-    fail('.devkit/secure.json must hold a JSON object');
+    fail('secure.config.json must hold a JSON object');
   }
   for (const key of [
     'gitignoreRequired',
@@ -38,7 +38,7 @@ export function runScript(script) {
     'lockfileAllowedHosts',
   ]) {
     if (config[key] != null && !Array.isArray(config[key])) {
-      fail(`.devkit/secure.json: ${key} must be a list`);
+      fail(`secure.config.json: ${key} must be a list`);
     }
   }
 

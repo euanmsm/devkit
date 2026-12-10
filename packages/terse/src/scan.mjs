@@ -56,7 +56,7 @@ function checkRule(name) {
       `No rule is called ${name}. The rules are: ${Object.keys(RULES).join(', ')}.`,
     );
   if (!enabled(name))
-    throw new Error(`${name} is switched off in .devkit/terse.json.`);
+    throw new Error(`${name} is switched off in terse.config.json.`);
   return name;
 }
 

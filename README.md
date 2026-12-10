@@ -28,13 +28,12 @@ developing.
 npm i -D @euanmsm/terse
 ```
 
-Each package reads its settings from a JSON file in a `.devkit/` directory at
-your repository root, and ships an example to copy:
+Each package reads its settings from its own file at your repository root, named
+after the tool, such as `terse.config.json`. Each package ships an example to
+copy:
 
 ```sh
-mkdir -p .devkit
-cp node_modules/@euanmsm/terse/terse.example.json \
-   .devkit/terse.json
+cp node_modules/@euanmsm/terse/terse.example.json terse.config.json
 ```
 
 The exception is `@euanmsm/mockups`, which keeps its settings in
@@ -45,10 +44,12 @@ Every package works without that file — it falls back to sensible defaults, or
 in the case of the allowlist, to doing nothing at all. The config is how you
 teach a tool about your repository, not a hurdle before it will start.
 
+No package depends on another, so you can install any one of them alone.
+
 ## Working on it
 
 ```sh
-npm install     # links the packages to each other
+npm install     # installs every package's dependencies
 npm test        # every package's tests
 npm run format  # prettier
 ```

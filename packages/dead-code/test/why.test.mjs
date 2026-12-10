@@ -116,7 +116,7 @@ describe('dead-code why', () => {
         main: 'index.js',
       },
       'packages/b/index.js': 'export const b = 1;\n',
-      '.devkit/dead-code.json': { workspaces: ['packages/b'] },
+      'dead-code.config.json': { workspaces: ['packages/b'] },
     });
 
     const { status, out } = deadCode(root, [

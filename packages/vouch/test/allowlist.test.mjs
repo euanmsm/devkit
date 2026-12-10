@@ -52,11 +52,10 @@ describe('run', () => {
   });
 });
 
-/** Allowlists the fixture package in a root's `.devkit/vouch.json`. */
+/** Allowlists the fixture package in a root's `vouch.config.json`. */
 function allow(root) {
-  mkdirSync(join(root, '.devkit'), { recursive: true });
   writeFileSync(
-    join(root, '.devkit', 'vouch.json'),
+    join(root, 'vouch.config.json'),
     JSON.stringify({
       allowed: [{ pkg: 'fake', script: 'install', reason: 'x' }],
     }),
@@ -80,22 +79,20 @@ describe('main', () => {
 
   test('names the config when its allowlist is malformed', () => {
     const root = fixture('exit 0');
-    mkdirSync(join(root, '.devkit'));
     writeFileSync(
-      join(root, '.devkit', 'vouch.json'),
+      join(root, 'vouch.config.json'),
       JSON.stringify({ allowed: { pkg: 'fake', script: 'install' } }),
     );
     const result = vouch(root);
 
     assert.equal(result.status, 1);
-    assert.match(result.stderr, /\.devkit\/vouch\.json must hold/);
+    assert.match(result.stderr, /vouch\.config\.json must hold/);
   });
 
   test('still skips an uninstalled entry that has no script field', () => {
     const root = fixture('echo > ran');
-    mkdirSync(join(root, '.devkit'));
     writeFileSync(
-      join(root, '.devkit', 'vouch.json'),
+      join(root, 'vouch.config.json'),
       JSON.stringify({
         allowed: [
           { pkg: 'fake', script: 'install', reason: 'x' },

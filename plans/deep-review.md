@@ -30,7 +30,7 @@ this with npm 11.16.0: a root postinstall that touches a marker file did not run
 under ignore-scripts=true, and it did run with --ignore-scripts=false.
 
 **When it happens:** A user follows the README: .npmrc with
-`ignore-scripts=true`, `"postinstall": "vouch"`, and .devkit/vouch.json
+`ignore-scripts=true`, `"postinstall": "vouch"`, and vouch.config.json
 allowlisting sharp. They run `npm install`. It succeeds, but vouch never runs
 and sharp never downloads libvips. The app later crashes at runtime with a
 missing native binding.
@@ -52,10 +52,11 @@ says so.' Installs often happen without .git: Docker builds that exclude .git
 through .dockerignore, source tarballs, and fresh projects before `git init`.
 Reproduced by running bin/vouch.mjs in a directory with no .git above it.
 
-**When it happens:** A Dockerfile runs `COPY package*.json .npmrc .devkit ./`
-and then `RUN npm ci && npx vouch`. The build context has no .git. vouch throws
-'No git repository above /app', the image build fails, and the allowlisted
-binaries are never installed.
+**When it happens:** A Dockerfile runs
+`COPY package*.json .npmrc vouch.config.json ./` and then
+`RUN npm ci && npx vouch`. The build context has no .git. vouch throws 'No git
+repository above /app', the image build fails, and the allowlisted binaries are
+never installed.
 
 **Suggested fix:** Resolve the project root from the npm context
 (process.env.INIT_CWD / npm_config_local_prefix, or the nearest package.json
@@ -73,10 +74,10 @@ root. Examples: an app in a subdirectory, a home directory that is itself a
 dotfiles repo, or an unhoisted dependency in a workspace package's own
 node_modules. In those cases every entry misses the check and is skipped with no
 output, and vouch exits 0. The gate fails open with no signal. Reproduced: with
-.git and .devkit/vouch.json at the repo root and app/node_modules/sharp present,
+.git and vouch.config.json at the repo root and app/node_modules/sharp present,
 running vouch from app/ printed nothing and exited 0.
 
-**When it happens:** The repo has /repo/.git, /repo/.devkit/vouch.json
+**When it happens:** The repo has /repo/.git, /repo/vouch.config.json
 allowlisting sharp, and /repo/web/package.json with /repo/web/node_modules/sharp
 installed. Running vouch from /repo/web checks /repo/node_modules/sharp, which
 does not exist. It skips sharp silently and exits 0, so sharp's install script
@@ -84,8 +85,8 @@ never runs.
 
 **Suggested fix:** Use INIT_CWD or process.cwd() (or the nearest package.json)
 as the node_modules root and as the cwd for npm explore. Keep repoRoot only for
-finding .devkit/vouch.json. Print a line for each allowlisted package that is
-not found, so a wrong root is visible.
+finding vouch.config.json. Print a line for each allowlisted package that is not
+found, so a wrong root is visible.
 
 ### [medium] On Windows every entry fails because execFileSync cannot launch npm
 
@@ -116,7 +117,7 @@ makes `join()` throw ERR_INVALID_ARG_TYPE outside the try block, which aborts
 the run so valid entries never run either. An entry without `script` runs
 `npm run undefined`.
 
-**When it happens:** .devkit/vouch.json is
+**When it happens:** vouch.config.json is
 `{"allowed": {"pkg": "sharp", "script": "install"}}` (missing array brackets) or
 `{"allowed": [{"package": "sharp", "script": "install"}]}` (wrong key name).
 vouch crashes with a TypeError stack trace, runs nothing, and never says what is
@@ -124,7 +125,7 @@ wrong with the config.
 
 **Suggested fix:** Check that config is an object, that `allowed` is an array,
 and that each entry has string `pkg` and `script` fields. Report problems with a
-clear message naming .devkit/vouch.json.
+clear message naming vouch.config.json.
 
 ### [low] Native addons with an implicit node-gyp install fail with 'Missing script: install'
 
@@ -156,8 +157,8 @@ string is iterated character by character, so each character becomes its own
 regex, and a '^' or '.' matches every path. The default parameter only covers
 undefined, so `null` throws 'patterns is not iterable'.
 
-**When it happens:** A user writes `"exclude": "^dist/"` in .devkit/terse.json
-(a string, not an array). compile returns [/^/, /d/, /i/, /s/, /t/, /\//]. /^/
+**When it happens:** A user writes `"exclude": "^dist/"` in terse.config.json (a
+string, not an array). compile returns [/^/, /d/, /i/, /s/, /t/, /\//]. /^/
 matches every file, so terse silently excludes the whole repo and reports clean.
 `"exclude": null` crashes the tool instead.
 
@@ -173,9 +174,9 @@ JSON.parse rejects it. A config saved by an editor or shell that writes a BOM is
 reported as 'not valid JSON', and every devkit tool that loads that config
 fails.
 
-**When it happens:** A Windows user creates .devkit/vouch.json with Windows
+**When it happens:** A Windows user creates vouch.config.json with Windows
 PowerShell 5 `Set-Content -Encoding utf8`, which writes a BOM. vouch throws
-'.devkit/vouch.json is not valid JSON — Unexpected token' even though the
+'vouch.config.json is not valid JSON — Unexpected token' even though the
 contents are valid JSON.
 
 **Suggested fix:** Strip a leading ﻿ before parsing:
@@ -190,7 +191,7 @@ contents are valid JSON.
 main() calls repoRoot() from process.cwd() and never uses the file's own
 location. There are two ways this goes wrong. (a) If the session cwd is inside a
 nested repo (a submodule or vendored clone with its own .git), that inner repo
-becomes the root. It usually has no .devkit/preflight.json, so every edit is
+becomes the root. It usually has no preflight.config.json, so every edit is
 allowed, including edits to superproject files. After `cd /tmp`, repoRoot()
 throws and every call is allowed. (b) If the session cwd is the main checkout
 and the file is in a checkout nested under it, such as a Claude Code worktree at
@@ -695,7 +696,7 @@ and does not split on commas, so 'npm,yarn' becomes one literal host that no
 package matches. Because lockfile-lint's stderr is sent to /dev/null, the reason
 never shows.
 
-**When it happens:** .devkit/secure.json sets "lockfileAllowedHosts": ["npm",
+**When it happens:** secure.config.json sets "lockfileAllowedHosts": ["npm",
 "yarn"] or adds a private registry. A reviewer reproduced this: lockfile-lint
 prints 'invalid host, expected: npm,yarn, actual: registry.npmjs.org' and exits
 1, while `--allowed-hosts npm yarn` passes. Every commit that stages
@@ -877,14 +878,14 @@ bash: ENOENT'. Catch the repoRoot() error and print a one-line message.
 runScript calls .join() on config fields without checking their type (lines
 31-33), and dereferences config without checking that it is an object.
 
-**When it happens:** {"gitignoreRequired": ".env.local"} in .devkit/secure.json
+**When it happens:** {"gitignoreRequired": ".env.local"} in secure.config.json
 makes every commit fail with 'TypeError: config.gitignoreRequired.join is not a
 function'. A file containing `null` fails with 'Cannot read properties of null'.
 Neither message points at the config file.
 
 **Suggested fix:** Normalise first: treat a non-object config as {}, wrap scalar
 values in an array (or reject them), and print a clear error that names
-.devkit/secure.json.
+secure.config.json.
 
 ## terse (16)
 
@@ -1178,7 +1179,7 @@ try/catch and its process.exit(0), so Node prints a stack trace and exits 1.
 gate.mjs avoids this with a dynamic import.
 
 **When it happens:** Reproduced. Put `{bad` or a trailing comma in
-.devkit/terse.json and pipe `{}` to terse-watch. It prints an uncaught
+terse.config.json and pipe `{}` to terse-watch. It prints an uncaught
 SyntaxError stack and exits 1, and with a matcher-less PostToolUse config this
 is a hook error after every tool call. An invalid governed or ban pattern has
 the same effect.

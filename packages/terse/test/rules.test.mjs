@@ -32,11 +32,7 @@ function scanWith(rules) {
   mkdirSync(join(root, '.git'));
 
   if (rules) {
-    mkdirSync(join(root, '.devkit'));
-    writeFileSync(
-      join(root, '.devkit', 'terse.json'),
-      JSON.stringify({ rules }),
-    );
+    writeFileSync(join(root, 'terse.config.json'), JSON.stringify({ rules }));
   }
 
   const script =
@@ -65,7 +61,7 @@ const LOCAL = `${HEADER}function local(): void {}\n`;
 /**
  * Scans one source, with one path, inside a repo configured the given way.
  *
- * @param config - The whole `.devkit/terse.json`
+ * @param config - The whole `terse.config.json`
  * @param source - The file's contents
  * @param path - Repo-relative path the scan is told about
  * @returns Messages of the findings the source breaks
@@ -73,8 +69,7 @@ const LOCAL = `${HEADER}function local(): void {}\n`;
 function scanFile(config, source, path = '') {
   const root = mkdtempSync(join(tmpdir(), 'terse-'));
   mkdirSync(join(root, '.git'));
-  mkdirSync(join(root, '.devkit'));
-  writeFileSync(join(root, '.devkit', 'terse.json'), JSON.stringify(config));
+  writeFileSync(join(root, 'terse.config.json'), JSON.stringify(config));
 
   const script =
     `const m = await import(${JSON.stringify(SCANNER)});` +
@@ -251,7 +246,7 @@ describe('divider mode', () => {
 /**
  * Runs `newFindings` over two sources inside a repo configured the given way.
  *
- * @param config - The whole `.devkit/terse.json`
+ * @param config - The whole `terse.config.json`
  * @param before - The file as it stood
  * @param after - The file after the edit
  * @returns Messages of the findings the edit introduced
@@ -259,8 +254,7 @@ describe('divider mode', () => {
 function newFindingsWith(config, before, after) {
   const root = mkdtempSync(join(tmpdir(), 'terse-'));
   mkdirSync(join(root, '.git'));
-  mkdirSync(join(root, '.devkit'));
-  writeFileSync(join(root, '.devkit', 'terse.json'), JSON.stringify(config));
+  writeFileSync(join(root, 'terse.config.json'), JSON.stringify(config));
 
   const script =
     `const m = await import(${JSON.stringify(SCANNER)});` +
