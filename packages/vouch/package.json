@@ -1,6 +1,6 @@
 {
   "name": "@euanmsm/vouch",
-  "version": "0.1.1",
+  "version": "1.0.0",
   "description": "Runs lifecycle scripts for named packages while .npmrc's ignore-scripts blocks everyone else",
   "type": "module",
   "license": "MIT",

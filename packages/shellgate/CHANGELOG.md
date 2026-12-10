@@ -1,5 +1,12 @@
 # @euanmsm/shellgate
 
+## 0.1.2
+
+### Patch Changes
+
+- 4c13963: Find the repository root with its own code instead of depending on
+  another package. Nothing changes in how it works.
+
 ## 0.1.1
 
 ### Patch Changes

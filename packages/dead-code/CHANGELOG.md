@@ -1,5 +1,12 @@
 # @euanmsm/dead-code
 
+## 1.0.0
+
+### Major Changes
+
+- 4c13963: Read settings from `dead-code.config.json` at the repository root
+  instead of `.devkit/dead-code.json`.
+
 ## 0.1.1
 
 ### Patch Changes

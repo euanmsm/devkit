@@ -1,6 +1,6 @@
 {
   "name": "@euanmsm/mockups",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Boards of mockup frames as plain HTML files using your repo's real styles, on a pan-and-zoom canvas, with comments that reach Claude Code",
   "type": "module",
   "license": "MIT",
@@ -30,7 +30,7 @@
     "node": ">=22.11"
   },
   "dependencies": {
-    "@euanmsm/comments": "^0.0.0",
+    "@euanmsm/comments": "^0.1.0",
     "lightningcss": "1.33.0"
   },
   "peerDependencies": {
