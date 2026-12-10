@@ -1,11 +1,11 @@
 # Deep code review — 28 September 2026
 
-A swarm review of every package that ships to other repos. `crib` was left out.
-Each package was read by three reviewers with different roles (logic,
-environment, robustness). Their findings were merged, and each one was then
-checked by two independent skeptics who tried to disprove it, usually by
-reproducing it in a scratch folder. A finding is listed here only if both
-skeptics upheld it, or one of them reproduced it.
+A swarm review of every package that ships to other repos. Each package was read
+by three reviewers with different roles (logic, environment, robustness). Their
+findings were merged, and each one was then checked by two independent skeptics
+who tried to disprove it, usually by reproducing it in a scratch folder. A
+finding is listed here only if both skeptics upheld it, or one of them
+reproduced it.
 
 Severity is the lower of the two skeptics' ratings, so it is sometimes lower
 than what the original reviewer said.
