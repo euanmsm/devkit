@@ -35,9 +35,9 @@ From the repository's root:
 npx --no-install mockups init
 ```
 
-It first runs `comments init`, from `@euanmsm/comments`, then sets mockups up.
-It never overwrites a file that already exists. It prints what it wrote and what
-it kept:
+It first runs `comments init`, from `@euanmsm/comments`, then sets mockups up,
+both in the folder you run it in. It never overwrites a file that already
+exists. It prints what it wrote and what it kept:
 
 - `.comments/config.json` and `.comments/.gitignore`: the comments folder, where
   every comment is saved. Mockup comments go in `.comments/mockups/`. The

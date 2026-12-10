@@ -49,6 +49,7 @@ describe('loadMockups', () => {
     const mockups = loadMockups(join(repo, 'a/b'));
     assert.deepEqual(mockups, {
       repoDir: repo,
+      commentsRepoDir: repo,
       mockupsDir: join(repo, '.mockups'),
       boardsDir: join(repo, '.mockups/boards'),
       shellsDir: join(repo, '.mockups/shells'),

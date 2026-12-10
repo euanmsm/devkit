@@ -10,7 +10,7 @@ const [command] = process.argv.slice(2);
 
 if (command === 'channel') {
   const { startChannel } = await import('../mcp/channel.mjs');
-  await startChannel();
+  await startChannel({ args: process.argv.slice(3) });
 } else {
   const { runCommentsCli } = await import('../scripts/comments-cli.mjs');
   runCommentsCli({ args: process.argv.slice(2) });

@@ -19,7 +19,8 @@ What it gives you:
   Claude Code session.
 
 Every comment, from every host, lives in one folder at the repo's root,
-`.comments/`.
+`.comments/`, or in a sub-folder's own, such as one app's in a monorepo (see
+[Which `.comments/`](#which-comments)).
 
 The overlay brings its own look: its own copies of the design tokens it needs,
 prefixed `--mk-`, and its own Roboto font. It never reads or changes your page's
@@ -37,7 +38,11 @@ from it at run time.
 
 `comments init` sets the repo up, and is safe to run again: it never overwrites
 a file, script or server that exists, and it says what it wrote and what it
-kept. It makes:
+kept. It sets up the nearest folder at or above where you run it that already
+has a `.comments/config.json`, else the nearest with a `package.json`, whose
+scripts it adds to, else the repo's root. So run in a sub-folder with a
+`package.json` of its own, it gives that folder its own `.comments/`. Give
+`--root <dir>` to name the folder. It makes:
 
 - `.comments/config.json`, with the defaults spelled out (see
   [The config](#the-config)), and `.comments/.gitignore`, which ignores
@@ -201,6 +206,7 @@ npm run comments -- list storybook                        # one source's
 npm run comments -- resolve c_1a2b3c "Made it wider"      # resolve one
 npm run comments -- resolve c_1a2b3c "Done" --source app  # when two sources share the id
 npm run comments -- --help
+npm run comments -- list --root apps/web                  # another folder's .comments/
 ```
 
 `npx comments` runs the same command. The list groups the comments by source,
@@ -250,6 +256,26 @@ claude() {
 
 The server only listens for comments when `COMMENTS_CHANNEL=1` is set. Without
 it, it answers as a plain MCP server with nothing to do.
+
+In a monorepo whose app has its own `.comments/`, give the channel
+`--root <dir>`, the folder holding it, from the folder Claude runs in
+(`CLAUDE_PROJECT_DIR`, else the working directory):
+
+```json
+{
+  "mcpServers": {
+    "comments": {
+      "command": "npx",
+      "args": ["--no-install", "comments", "channel", "--root", "apps/web"]
+    }
+  }
+}
+```
+
+With `--root`, each comment's `file` reaches Claude as a path from Claude's
+folder, such as `apps/web/src/pages/home.tsx`, and Claude is told to resolve
+with `npx comments resolve <id> "<what changed>" --root apps/web`. Without it,
+the channel follows the `.comments/` found from Claude's folder, as below.
 
 Then click "Connect session" on the comment bar and pick the session. Its name
 is the repo's folder, the git branch and the time it started, such as
@@ -353,7 +379,8 @@ server that is not Vite, such as the mockups server:
 - **The event stream**: `openEventStream`, `sendEvent` and `writeToClients`.
 - **The options**: `answerOptionsApi`, `readOptions`, `pinSavedTheme`,
   `DEFAULT_OPTIONS` and `OPTION_CHOICES`.
-- **The repo**: `findRepoDir` and `loadRepoEnv`.
+- **The repo**: `findRepoDir`, which finds the folder holding `.comments/`,
+  `findInitDir`, the folder `comments init` sets up, and `loadRepoEnv`.
 - **The browser files**: `overlayDir`, served at `/_/overlay/`, and `uiDir`,
   served at `/_/ui/`. `resolveUiImport` finds a package the UI stylesheets
   import by its bare name, such as `@fontsource/roboto/400.css`.
@@ -367,8 +394,22 @@ The overlay's own calls are in `@euanmsm/comments/overlay/embed.js`:
 `showAddress(address, { file })` shows one address's comments, and
 `hideOverlay()` hides the bar. The addon and the app client use them.
 
-The repo's root is the nearest folder at or above the working directory with a
-`.git`, or failing that with a `package.json`.
+## Which `.comments/`
+
+Every part finds the same folder the same way, from where it runs: the plugin
+and the Storybook addon from the dev server's folder, mockups from the folder
+holding `.mockups/`, and the CLI and the channel from the working directory, or
+for the channel `CLAUDE_PROJECT_DIR`. The folder holding `.comments/` is the
+nearest at or above that start with a `.comments/config.json`, else the nearest
+with a `.git`, else the nearest with a `package.json`, else the start itself.
+`config.json` marks the folder, so keep it, even empty.
+
+So in a monorepo, `.comments/` sits at the root unless an app has a
+`.comments/config.json` of its own, which `comments init` run in the app's
+folder writes. Then the app's dev server, its Storybook and its mockups all use
+the app's, and the CLI and channel use it when run from inside the app, or with
+`--root <dir>` from anywhere. File paths saved with comments are taken from the
+folder holding `.comments/`.
 
 ## Styles
 

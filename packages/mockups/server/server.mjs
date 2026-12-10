@@ -75,7 +75,7 @@ export function startMockupsServer(
   const server = createMockupsServer(mockups);
   server.once('close', stopLiveReload);
   if (register) {
-    registerWhenListening(server, COMMENTS_SOURCE, mockups.repoDir);
+    registerWhenListening(server, COMMENTS_SOURCE, mockups.commentsRepoDir);
   }
   return server.listen(port, HOST, () => {
     const { port: actual } = server.address();
@@ -169,7 +169,7 @@ async function handleApi({
     const answer = await answerCommentsApi(request, url, {
       boardsDir,
       findAddress,
-      repoDir: mockups.repoDir,
+      repoDir: mockups.commentsRepoDir,
       hintFor,
     });
     sendJson(response, answer.status, answer.body);

@@ -57,7 +57,7 @@ export {
   pinSavedTheme,
   readOptions,
 } from './options.mjs';
-export { findRepoDir, loadRepoEnv } from './repo.mjs';
+export { findInitDir, findRepoDir, loadRepoEnv } from './repo.mjs';
 
 /** The overlay's browser files, served at `/_/overlay/`. */
 export const overlayDir = fileURLToPath(

@@ -10,15 +10,25 @@
 import { commentsFolder, listSources } from '../server/comments-root.mjs';
 import { listOpenComments, resolveComment } from '../server/comments-store.mjs';
 import { initComments, NEXT_STEPS } from '../server/init.mjs';
-import { findRepoDir } from '../server/repo.mjs';
+import { findInitDir, findRepoDir, takeRootOption } from '../server/repo.mjs';
 
 /**
- * Runs the command the arguments name against the repo's `.comments/` folder.
+ * Runs the command the arguments name against the repo's `.comments/` folder:
+ * the one `--root <dir>` names, else the one found from the working
+ * directory, which for `init` is the folder it sets up.
  *
- * @param setup - The arguments, and the repo's root when not the one found from the working directory
+ * @param setup - The arguments, and the repo's root when not the one `--root` names or the working directory gives
  */
-export function runCommentsCli({ args, repoDir = findRepoDir() }) {
-  const [command, ...rest] = args;
+export function runCommentsCli({ args, repoDir }) {
+  let root;
+  let words;
+  try {
+    ({ root, rest: words } = takeRootOption(args));
+  } catch (error) {
+    fail(error.message);
+  }
+  const [command, ...rest] = words;
+  repoDir ??= root ?? (command === 'init' ? findInitDir() : findRepoDir());
   switch (command) {
     case undefined:
       printOpenComments(repoDir);
@@ -53,6 +63,10 @@ const USAGE = `Usage:
   comments init                           Set the repo up for comments
   comments channel                        Run the channel server for Claude Code
   comments --help                         Show this help
+
+Options:
+  --root <dir>   Use <dir>/.comments/, such as one app's in a monorepo. Without it,
+                 the nearest folder up with .comments/config.json, else the repo's root
 
 In a repo, run it as npm run comments, or npm run comments -- resolve <id> "<what changed>".`;
 

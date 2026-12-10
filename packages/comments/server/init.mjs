@@ -15,7 +15,7 @@ import {
   DEFAULT_CONFIG,
   localDir,
 } from './comments-root.mjs';
-import { findRepoDir } from './repo.mjs';
+import { findInitDir } from './repo.mjs';
 
 /** The `.mcp.json` entry that starts the comments channel server. */
 export const MCP_SERVER = {
@@ -41,11 +41,11 @@ ${indent(zshrcSnippet(), 4)}
 /**
  * Writes the comments setup into a repo, keeping anything that exists.
  *
- * @param setup - The repo's root, when not the one found from the working directory
- * @returns Each path from the root, and whether it was `wrote`, `updated`, `kept` or `skipped`
+ * @param setup - The folder to set up, when not the one `findInitDir` finds from the working directory
+ * @returns Each path from the folder, and whether it was `wrote`, `updated`, `kept` or `skipped`
  * @throws When `.mcp.json` or `package.json` exists but is not a JSON object
  */
-export function initComments({ repoDir = findRepoDir() } = {}) {
+export function initComments({ repoDir = findInitDir() } = {}) {
   const config = `${JSON.stringify(DEFAULT_CONFIG, null, 2)}\n`;
   return [
     writeNew(configFileOf(repoDir), config),

@@ -5,7 +5,7 @@
 // Covers the `comments` bin: listing open comments grouped by source, then by
 // address or by board and frame, listing one source, resolving one by id in
 // any source, refusing an id two sources share without `--source`, `init`,
-// and the help text.
+// a sub-folder's own `.comments/`, `--root`, and the help text.
 
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -191,6 +191,42 @@ describe('comments', () => {
     assert.doesNotMatch(second.stdout, /^(wrote|updated)/m);
   });
 
+  it('sets a sub-folder with its own package.json up there, and lists it from inside', () => {
+    const sub = join(dir, 'playground');
+    mkdirSync(join(sub, 'src'), { recursive: true });
+    writeFileSync(join(sub, 'package.json'), '{ "name": "play" }\n');
+    const init = run(['init'], join(sub, 'src'));
+    assert.match(init.stdout, /^wrote {4}\.comments\/config\.json$/m);
+    assert.equal(existsSync(join(sub, '.comments/config.json')), true);
+    assert.equal(existsSync(join(dir, '.comments')), false);
+    const comment = addComment(
+      '/home',
+      { selector: 'h1', text: 'Home', note: 'Bigger', file: 'src/home.jsx' },
+      commentsFolder('app', sub),
+    );
+    assert.match(run(['list'], join(sub, 'src')).stdout, /Bigger/);
+    assert.equal(run(['list']).stdout, 'No open comments.\n');
+    assert.match(run(['list', '--root', 'playground']).stdout, /Bigger/);
+    const resolved = run([
+      'resolve',
+      comment.id,
+      'Done',
+      '--root',
+      'playground',
+    ]);
+    assert.equal(resolved.status, 0);
+    assert.equal(
+      readComments('/home', commentsFolder('app', sub))[0].status,
+      'resolved',
+    );
+  });
+
+  it('refuses --root naming no folder', () => {
+    const result = run(['list', '--root', 'nowhere']);
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /--root nowhere: no folder at/);
+  });
+
   it('fails with a short message when package.json is not valid JSON', () => {
     writeFileSync(join(dir, 'package.json'), '{ "name": ');
     const result = run(['init']);
@@ -221,11 +257,12 @@ describe('comments', () => {
  * Runs the `comments` bin in the test's repo, without colour.
  *
  * @param args - The bin's arguments
+ * @param cwd - The folder to run it in, when not the repo's root
  * @returns The exit status, stdout and stderr
  */
-function run(args) {
+function run(args, cwd = dir) {
   return spawnSync(process.execPath, [BIN, ...args], {
-    cwd: dir,
+    cwd,
     encoding: 'utf8',
     env: { ...process.env, NO_COLOR: '1' },
   });

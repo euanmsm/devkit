@@ -5,7 +5,8 @@
 // Covers `comments channel`: it answers an MCP initialize as the `comments`
 // server with generic instructions; messages carry the note, the place and
 // the hint, the server's winning over the config's; it follows the registry;
-// and, end to end, a comment sent by a registered server reaches the session.
+// and, end to end, a comment sent by a registered server reaches the session,
+// from the repo's `.comments/` or the one `--root <dir>` names.
 
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
@@ -21,7 +22,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import { afterEach, beforeEach, describe, it } from 'node:test';
-import { buildMessage, followServers } from '../mcp/channel.mjs';
+import {
+  buildInstructions,
+  buildMessage,
+  followServers,
+  INSTRUCTIONS,
+} from '../mcp/channel.mjs';
 import { DEFAULT_CONFIG } from '../server/comments-root.mjs';
 import { registerServer } from '../server/registry.mjs';
 import {
@@ -103,6 +109,81 @@ describe('comments channel', () => {
       await new Promise((resolve) => http.close(resolve));
     }
   });
+  it('follows the folder --root names, sending files from the session folder', async () => {
+    const app = join(dir, 'apps/web');
+    mkdirSync(app, { recursive: true });
+    const http = createServer((request, response) => {
+      const url = new URL(request.url, 'http://localhost');
+      if (url.pathname === '/_/sessions/listen') {
+        listenForComments(response, url);
+      }
+    });
+    await new Promise((resolve) => http.listen(0, '127.0.0.1', resolve));
+    registerServer({ source: 'app', port: http.address().port }, app);
+    const child = startChannel({ COMMENTS_CHANNEL: '1' }, [
+      '--root',
+      'apps/web',
+    ]);
+    try {
+      const [init] = await readLines(child, 1);
+      assert.match(
+        JSON.parse(init).result.instructions,
+        /npx comments resolve <comment_id> "<what changed>" --root apps\/web/,
+      );
+      const session = await waitForSession();
+      await answerSessionsApi(
+        fakeRequest('PUT', { id: session.id }),
+        '/_/api/sessions/connected',
+      );
+      sendToConnectedSession(
+        '/home',
+        { id: 'c_def456', selector: 'h1', text: 'Home', note: 'Bigger' },
+        join(app, 'src/home.jsx'),
+        app,
+      );
+      const [line] = await readLines(child, 1);
+      assert.deepEqual(JSON.parse(line).params.meta, {
+        source: 'app',
+        address: '/home',
+        file: 'apps/web/src/home.jsx',
+        comment_id: 'c_def456',
+      });
+    } finally {
+      child.kill();
+      http.closeAllConnections();
+      await new Promise((resolve) => http.close(resolve));
+    }
+  });
+
+  it('fails when --root names no folder', async () => {
+    const child = spawn(
+      process.execPath,
+      [BIN, 'channel', '--root', 'missing'],
+      { cwd: dir, env: { ...process.env, CLAUDE_PROJECT_DIR: dir } },
+    );
+    let stderr = '';
+    child.stderr.on('data', (chunk) => (stderr += chunk));
+    const code = await new Promise((resolve) => child.on('exit', resolve));
+    assert.equal(code, 1);
+    assert.match(stderr, /--root missing: no folder at/);
+  });
+});
+
+describe('buildInstructions', () => {
+  it('names plain resolve without a root', () => {
+    assert.equal(INSTRUCTIONS, buildInstructions());
+    assert.match(
+      INSTRUCTIONS,
+      /Then run `npx comments resolve <comment_id> "<what changed>"`\./,
+    );
+  });
+
+  it('adds --root to resolve when the channel has one', () => {
+    assert.match(
+      buildInstructions('playground'),
+      /`npx comments resolve <comment_id> "<what changed>" --root playground`/,
+    );
+  });
 });
 
 describe('buildMessage', () => {
@@ -126,6 +207,18 @@ describe('buildMessage', () => {
       config,
     );
     assert.equal(message.content, 'Move it\nBoard note at 1, 2\nFrom server.');
+  });
+
+  it('puts the root before the file when given one', () => {
+    const data = { address: '/home', file: 'src/home.jsx', comment };
+    assert.equal(
+      buildMessage('app', data, DEFAULT_CONFIG, 'playground').meta.file,
+      'playground/src/home.jsx',
+    );
+    assert.equal(
+      buildMessage('app', data, DEFAULT_CONFIG).meta.file,
+      'src/home.jsx',
+    );
   });
 
   it('leaves the hint line off when there is none', () => {
@@ -168,10 +261,11 @@ describe('followServers', () => {
  * Starts `comments channel` in the test's repo and sends it an MCP initialize.
  *
  * @param env - Extra environment variables
+ * @param args - Arguments after `channel`
  * @returns The child process
  */
-function startChannel(env) {
-  const child = spawn(process.execPath, [BIN, 'channel'], {
+function startChannel(env, args = []) {
+  const child = spawn(process.execPath, [BIN, 'channel', ...args], {
     cwd: dir,
     env: { ...process.env, CLAUDE_PROJECT_DIR: dir, ...env },
   });

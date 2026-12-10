@@ -16,8 +16,9 @@ It needs Node 22.11 or later. It installs `@euanmsm/comments`, which draws the
 comment bar, lists and resolves comments, and sends them to Claude, along with
 it.
 
-`init` sets the repo up, never overwriting a file that exists, and prints what
-it wrote and what it kept. It runs `comments init` first, which makes:
+`init` sets up the folder it runs in, never overwriting a file that exists, and
+prints what it wrote and what it kept. It runs `comments init` there first,
+which makes:
 
 - `.comments/config.json` and `.comments/.gitignore`, which keeps each person's
   own choices in `.comments/.local/` out of git
@@ -44,7 +45,9 @@ board as a card with a live, scaled-down view of it. Open one to get its canvas.
 ## Config
 
 Everything is found from the nearest `.mockups/config.json` at or above the
-folder you run in:
+folder you run in. The comments go in the `.comments/` that `comments` finds
+from the folder holding `.mockups/`: the nearest with a `.comments/config.json`,
+else the repo's root, so `npm run comments` run there lists them.
 
 ```json
 {

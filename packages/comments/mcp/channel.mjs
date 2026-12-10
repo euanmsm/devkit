@@ -11,38 +11,63 @@
 import { spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { mkdirSync, watch } from 'node:fs';
-import { basename } from 'node:path';
+import { basename, posix, relative, sep } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { localDir, readConfig, sourceHint } from '../server/comments-root.mjs';
 import { liveServers } from '../server/registry.mjs';
-import { findRepoDir, loadRepoEnv } from '../server/repo.mjs';
+import { findRepoDir, loadRepoEnv, takeRootOption } from '../server/repo.mjs';
 
 /** What the session is told about the channel's messages. */
-export const INSTRUCTIONS = [
-  'Each comments channel message is a comment left in the browser on a page being built.',
-  'The `source` attribute says which host it came from, such as `storybook`, `app` or `mockups`, and `address` says where on that host it was left.',
-  '`file` is the file to edit: make the change the note asks for, guided by the last line of the message when it is a hint.',
-  'Then run `npx comments resolve <comment_id> "<what changed>"`.',
-  'If the note is unclear, ask in chat and leave the comment open.',
-  'Never edit a *.comments.json file by hand.',
-].join(' ');
+export const INSTRUCTIONS = buildInstructions();
 
 /**
- * Connects the MCP transport and, in channel sessions, listens for comments from every registered server.
+ * Builds what the session is told about the channel's messages.
  *
- * @param setup - The repo's root, when not the one found from `CLAUDE_PROJECT_DIR` or the working directory
+ * @param rootOption - The `--root` folder from the session's folder, when the channel was given one, which `resolve` then needs too
+ * @returns The instructions
+ */
+export function buildInstructions(rootOption = '') {
+  const resolve = `npx comments resolve <comment_id> "<what changed>"${rootOption ? ` --root ${rootOption}` : ''}`;
+  return [
+    'Each comments channel message is a comment left in the browser on a page being built.',
+    'The `source` attribute says which host it came from, such as `storybook`, `app` or `mockups`, and `address` says where on that host it was left.',
+    '`file` is the file to edit: make the change the note asks for, guided by the last line of the message when it is a hint.',
+    `Then run \`${resolve}\`.`,
+    'If the note is unclear, ask in chat and leave the comment open.',
+    'Never edit a *.comments.json file by hand.',
+  ].join(' ');
+}
+
+/**
+ * Connects the MCP transport and, in channel sessions, listens for comments
+ * from every registered server. It follows the `.comments/` of the folder
+ * `--root <dir>` names, taken from the session's folder, or else the one found
+ * from the session's folder. With `--root`, each `file` is sent as a path from
+ * the session's folder, and the instructions add `--root` to `resolve`.
+ *
+ * @param setup - The arguments after `channel`, and the session's folder when not `CLAUDE_PROJECT_DIR` or the working directory
  */
 export async function startChannel({
-  repoDir = findRepoDir(process.env.CLAUDE_PROJECT_DIR || process.cwd()),
+  args = [],
+  projectDir = process.env.CLAUDE_PROJECT_DIR || process.cwd(),
 } = {}) {
+  let root;
+  try {
+    ({ root } = takeRootOption(args, projectDir));
+  } catch (error) {
+    console.error(error.message);
+    process.exit(1);
+  }
+  const repoDir = root ?? findRepoDir(projectDir);
+  const fileBase = root ? toSlashes(relative(projectDir, root)) : '';
   loadRepoEnv(repoDir);
   const server = new Server(
     { name: 'comments', version: '0.0.0' },
     {
       capabilities: { experimental: { 'claude/channel': {} } },
-      instructions: INSTRUCTIONS,
+      instructions: buildInstructions(fileBase),
     },
   );
   await server.connect(new StdioServerTransport());
@@ -51,7 +76,8 @@ export async function startChannel({
   const session = { id: randomUUID(), name: buildSessionName() };
   followServers(repoDir, (entry, signal) =>
     listenForever(entry.source, buildListenUrl(entry.port, session), signal, {
-      onEvent: (event) => forwardEvent(server, entry.source, event, repoDir),
+      onEvent: (event) =>
+        forwardEvent(server, entry.source, event, { repoDir, fileBase }),
     }),
   );
 }
@@ -103,10 +129,13 @@ export function followServers(repoDir, connect, intervalMs = RETRY_MS) {
  * @param source - Where the comment comes from, such as `storybook`
  * @param data - The event's data: the address, file, comment and optional hint
  * @param config - The config `readConfig` returns
+ * @param fileBase - The `.comments/` folder's root from the session's folder, put before `file`, when not the same folder
  * @returns The message's content and meta
  */
-export function buildMessage(source, data, config) {
-  const { address, file, comment, hint } = data;
+export function buildMessage(source, data, config, fileBase = '') {
+  const { address, comment, hint } = data;
+  const file =
+    fileBase && data.file ? posix.join(fileBase, data.file) : data.file;
   const line =
     (typeof hint === 'string' && hint.trim()) || sourceHint(config, source);
   const content = [comment.note, describePlace(comment), line]
@@ -235,9 +264,9 @@ async function listen(url, signal, onEvent) {
  * @param server - The connected MCP server
  * @param source - Where the comment comes from
  * @param event - The raw event text, without its closing blank line
- * @param repoDir - The repo's root, whose config gives the source's hint
+ * @param where - `repoDir`, the root whose config gives the source's hint, and `fileBase`, put before each file
  */
-async function forwardEvent(server, source, event, repoDir) {
+async function forwardEvent(server, source, event, { repoDir, fileBase }) {
   const lines = event.split('\n');
   const data = lines.find((line) => line.startsWith('data: '));
   if (!lines.includes('event: comment') || !data) return;
@@ -245,6 +274,7 @@ async function forwardEvent(server, source, event, repoDir) {
     source,
     JSON.parse(data.slice('data: '.length)),
     readConfigSafely(repoDir),
+    fileBase,
   );
   await server.notification({
     method: 'notifications/claude/channel',
@@ -265,6 +295,16 @@ function readConfigSafely(repoDir) {
     console.error(error.message);
     return { sources: {} };
   }
+}
+
+/**
+ * Turns a path's separators into forward slashes, as files are sent.
+ *
+ * @param path - A relative path
+ * @returns The path with forward slashes
+ */
+function toSlashes(path) {
+  return path.split(sep).join('/');
 }
 
 /**

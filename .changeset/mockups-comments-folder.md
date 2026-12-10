@@ -8,7 +8,9 @@ breaking change.
 - **Comments move.** A frame's comments are saved in
   `.comments/mockups/<board>/<frame>.comments.json`, and a board's notes in
   `.comments/mockups/<board>/board.comments.json`, no longer beside the frames
-  in `.mockups/boards/<board>/`. Each new comment records its file.
+  in `.mockups/boards/<board>/`. Each new comment records its file. The
+  `.comments/` is the one `comments` finds from the folder holding `.mockups/`,
+  so the two always agree.
 - **Comments follow their frames.** Deleting a frame or a board, on the canvas
   or with `npm run boards`, deletes its comments in `.comments/mockups/` too.
 - **Options move.** The canvas's saved choices are in

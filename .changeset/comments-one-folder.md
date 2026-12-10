@@ -19,6 +19,12 @@ host is wired in without glue files. This is a breaking change.
   `.comments/.local/servers.json`, so no port variables are needed. The MCP
   server is now named `comments`, its gate is `COMMENTS_CHANNEL=1`, and its
   instructions are generic, with per-source hints from the config.
+- **A sub-folder can have its own.** Every part uses the nearest folder with a
+  `.comments/config.json`, else the repo's root, so mockups and `comments` agree
+  on the folder. `comments init` sets up the nearest folder with a
+  `package.json`, so a monorepo's app gets its own `.comments/`.
+- **`--root <dir>`.** `comments channel --root apps/web`, and `list` and
+  `resolve`, use another folder's `.comments/`, for an app in a monorepo.
 
 What breaks:
 
