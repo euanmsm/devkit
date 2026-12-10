@@ -44,15 +44,15 @@ export function editTitled(context, boardId, change) {
 }
 
 /**
- * Deletes one section or frame through the boards module.
+ * Deletes one section or frame through the boards module, a frame with its comments.
  *
- * @param context - The boards folder and the output
+ * @param context - The boards and comments folders and the output
  * @param boardId - The board's id
  * @param kind - The item's kind
  * @param id - The item's id
  */
 export function removeItem(context, boardId, kind, id) {
-  deleteItem(context.boardsDir, boardId, { kind, id });
+  deleteItem(context.boardsDir, boardId, { kind, id }, context.commentsDir);
   context.log(`Deleted ${kind} ${id} from ${boardId}.`);
 }
 

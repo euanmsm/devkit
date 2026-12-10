@@ -3,9 +3,17 @@
 // ============================================================================
 //
 // Runs each boards command against a board in a temporary folder and checks
-// the saved `board.json`, the frame files, the output and the exit code.
+// the saved `board.json`, the frame and comments files, the output and the
+// exit code.
 
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
@@ -14,13 +22,16 @@ import { runBoardsCli } from '../scripts/boards-cli.mjs';
 
 const SHELLS_DIR = join(import.meta.dirname, 'fixtures/shells');
 
+let root = '';
 let context = {};
 let output = [];
 
 beforeEach(async () => {
   output = [];
+  root = mkdtempSync(join(tmpdir(), 'boards-cli-'));
   context = {
-    boardsDir: mkdtempSync(join(tmpdir(), 'boards-cli-')),
+    boardsDir: join(root, 'boards'),
+    commentsDir: join(root, 'comments'),
     shellsDir: SHELLS_DIR,
     render: mock.fn(async ({ board }) => `/tmp/${board}.png`),
     log: (text) => output.push(text),
@@ -41,7 +52,7 @@ beforeEach(async () => {
 });
 
 afterEach(() => {
-  rmSync(context.boardsDir, { recursive: true });
+  rmSync(root, { recursive: true });
 });
 
 describe('runBoardsCli', () => {
@@ -68,9 +79,10 @@ describe('runBoardsCli', () => {
   });
 
   it('lists boards and shows one', async () => {
+    saveComments('start', ['open', 'resolved']);
     await run('list');
     await run('show', 'demo');
-    assert.ok(output[0].includes('demo  Demo  (1 frame, 0 open)'));
+    assert.ok(output[0].includes('demo  Demo  (1 frame, 1 open)'));
     assert.ok(
       output[1].includes(
         'Section teacher  Teacher\n  start  Start  1440 × 900',
@@ -255,15 +267,31 @@ describe('runBoardsCli', () => {
     assert.ok(!Object.hasOwn(board().frames[1], 'notes'));
   });
 
-  it('deletes a frame with its HTML file', async () => {
+  it('deletes a frame with its HTML and comments files', async () => {
+    saveComments('start', ['open']);
+    saveComments('board', ['open']);
     await run('delete-frame', 'demo', 'start');
     assert.deepEqual(board().frames, []);
     assert.equal(existsSync(frameFile('start')), false);
+    assert.equal(existsSync(commentsFile('start')), false);
+    assert.equal(existsSync(commentsFile('board')), true);
   });
 
-  it('deletes a board', async () => {
+  it("keeps a frame's comments through an edit, a move and a section delete", async () => {
+    saveComments('start', ['open']);
+    await run('edit-frame', 'demo', 'start', '--title', 'Begin');
+    await run('move-frame', 'demo', 'start', '--no-section');
+    await run('delete-section', 'demo', 'teacher');
+    assert.equal(board().frames[0].title, 'Begin');
+    assert.equal(existsSync(commentsFile('start')), true);
+  });
+
+  it('deletes a board with its comments', async () => {
+    saveComments('start', ['open']);
+    saveComments('board', ['open']);
     await run('delete-board', 'demo');
     assert.equal(existsSync(join(context.boardsDir, 'demo')), false);
+    assert.equal(existsSync(join(context.commentsDir, 'demo')), false);
   });
 
   it("renders through the renderer and prints the PNG's path", async () => {
@@ -325,4 +353,26 @@ function board() {
  */
 function frameFile(id) {
   return join(context.boardsDir, 'demo', `${id}.html`);
+}
+
+/**
+ * Gives a demo frame's comments file, or the board notes' for `board`.
+ *
+ * @param id - The frame's id, or `board`
+ * @returns The path
+ */
+function commentsFile(id) {
+  return join(context.commentsDir, 'demo', `${id}.comments.json`);
+}
+
+/**
+ * Saves comments with the given statuses for a demo frame, or `board` for board notes.
+ *
+ * @param id - The frame's id, or `board`
+ * @param statuses - One status per comment
+ */
+function saveComments(id, statuses) {
+  const list = statuses.map((status, index) => ({ id: `c_${index}`, status }));
+  mkdirSync(join(context.commentsDir, 'demo'), { recursive: true });
+  writeFileSync(commentsFile(id), JSON.stringify(list));
 }

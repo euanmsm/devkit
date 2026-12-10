@@ -4,7 +4,9 @@
 //
 // Covers the addresses the server answers against a copy of the fixture board
 // in a scratch repo, the repo's stylesheets and the package's own UI files,
-// and the live-reload event each change under the boards folder sends.
+// comments and options saved under the scratch repo's `.comments/`, the
+// registry entry a started server writes, and the live-reload event each
+// change under the boards and comments folders sends.
 
 import assert from 'node:assert/strict';
 import {
@@ -12,15 +14,17 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, it } from 'node:test';
+import { readRegistry } from '@euanmsm/comments/server';
 import { loadMockups } from '../server/config.mjs';
-import { toBoardsEvent } from '../server/live-reload.mjs';
-import { createMockupsServer } from '../server/server.mjs';
+import { toBoardsEvent, toCommentsAddress } from '../server/live-reload.mjs';
+import { createMockupsServer, startMockupsServer } from '../server/server.mjs';
 
 const FIXTURE_DIR = join(import.meta.dirname, 'fixtures/boards');
 const SHELLS_DIR = join(import.meta.dirname, '../templates/shells');
@@ -169,21 +173,42 @@ describe('boards API', () => {
     assert.equal(response.status, 400);
   });
 
-  it('deletes one item', async () => {
+  it("counts a board's open comments from .comments/mockups/", async () => {
+    await postComment('/explain-it/marking');
+    await postComment('/explain-it');
+    const list = await (await fetch(`${origin}/_/api/boards`)).json();
+    assert.equal(list[0].open, 2);
+    const board = await (
+      await fetch(`${origin}/_/api/boards/explain-it`)
+    ).json();
+    assert.deepEqual(board.open, {
+      board: 1,
+      frames: { 'step-card': 0, marking: 1, start: 0 },
+    });
+  });
+
+  it('deletes one frame with its comments, keeping the rest', async () => {
+    await postComment('/explain-it/marking');
+    await postComment('/explain-it/start');
     const response = await fetch(
       `${origin}/_/api/boards/explain-it?kind=frame&id=marking`,
       { method: 'DELETE' },
     );
     assert.equal(response.status, 200);
     assert.equal(existsSync(join(dir, 'explain-it/marking.html')), false);
+    assert.equal(existsSync(commentsPath('marking')), false);
+    assert.equal(existsSync(commentsPath('start')), true);
   });
 
-  it('deletes the board', async () => {
+  it('deletes the board with its comments', async () => {
+    await postComment('/explain-it/marking');
+    await postComment('/explain-it');
     const response = await fetch(`${origin}/_/api/boards/explain-it`, {
       method: 'DELETE',
     });
     assert.equal(response.status, 204);
     assert.equal(existsSync(join(dir, 'explain-it')), false);
+    assert.equal(existsSync(join(repo, '.comments/mockups/explain-it')), false);
   });
 });
 
@@ -196,11 +221,88 @@ describe('comments API', () => {
     assert.deepEqual(await response.json(), []);
   });
 
+  it("saves a frame's comment in .comments/mockups/ with the frame's file", async () => {
+    const comment = await postComment('/explain-it/marking');
+    assert.equal(comment.file, '.mockups/boards/explain-it/marking.html');
+    assert.deepEqual(JSON.parse(readFileSync(commentsPath('marking'))), [
+      comment,
+    ]);
+    assert.equal(
+      existsSync(join(dir, 'explain-it/marking.comments.json')),
+      false,
+    );
+  });
+
+  it("saves a board note beside the frames' comments, with board.json as its file", async () => {
+    const comment = await postComment('/explain-it', { at: { x: 1, y: 2 } });
+    assert.equal(comment.file, '.mockups/boards/explain-it/board.json');
+    assert.deepEqual(comment.at, { x: 1, y: 2 });
+    assert.equal(existsSync(commentsPath('board')), true);
+  });
+
+  it('sends a board note to the connected session with the board hint, and a frame comment without one', async () => {
+    const stream = await fetch(`${origin}/_/sessions/listen?id=s1`);
+    const reader = stream.body.getReader();
+    await fetch(`${origin}/_/api/sessions/connected`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: 's1' }),
+    });
+    await postComment('/explain-it', { at: { x: 0, y: 0 } });
+    await postComment('/explain-it/marking');
+    const events = await readCommentEvents(reader, 2);
+    await reader.cancel();
+    assert.equal(events[0].address, '/explain-it');
+    assert.equal(events[0].file, '.mockups/boards/explain-it/board.json');
+    assert.match(events[0].hint, /npm run boards/);
+    assert.equal(events[1].address, '/explain-it/marking');
+    assert.equal(events[1].hint, undefined);
+  });
+
   it('answers 404 for an address with no frame', async () => {
     const response = await fetch(
       `${origin}/_/api/comments?address=/explain-it/nope`,
     );
     assert.equal(response.status, 404);
+  });
+});
+
+describe('options API', () => {
+  it('saves the options in .comments/.local/options.json', async () => {
+    const response = await fetch(`${origin}/_/api/options`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ theme: 'dark' }),
+    });
+    assert.equal(response.status, 200);
+    const saved = JSON.parse(
+      readFileSync(join(repo, '.comments/.local/options.json'), 'utf8'),
+    );
+    assert.equal(saved.theme, 'dark');
+    assert.equal(existsSync(join(repo, '.mockups/.local')), false);
+  });
+});
+
+describe('startMockupsServer', () => {
+  it('registers as mockups once it listens, and unregisters when it closes', async () => {
+    const started = startMockupsServer(loadMockups(repo), { port: 0 });
+    await new Promise((done) => started.once('listening', done));
+    const entry = readRegistry(repo).mockups;
+    assert.equal(entry.port, started.address().port);
+    assert.equal(entry.pid, process.pid);
+    assert.equal(existsSync(join(repo, '.comments/mockups')), true);
+    await new Promise((done) => started.close(done));
+    assert.equal(readRegistry(repo).mockups, undefined);
+  });
+
+  it('stays out of the registry when told not to register', async () => {
+    const started = startMockupsServer(loadMockups(repo), {
+      port: 0,
+      register: false,
+    });
+    await new Promise((done) => started.once('listening', done));
+    await new Promise((done) => started.close(done));
+    assert.deepEqual(readRegistry(repo), {});
   });
 });
 
@@ -299,14 +401,7 @@ describe('toBoardsEvent', () => {
     ],
     ['explain-it/board.css', { name: 'reload', data: '/explain-it' }],
     ['explain-it/arrow.svg', { name: 'reload', data: '/explain-it' }],
-    [
-      'explain-it/marking.comments.json',
-      { name: 'comments', data: '/explain-it/marking' },
-    ],
-    [
-      'explain-it/board.comments.json',
-      { name: 'comments', data: '/explain-it' },
-    ],
+    ['explain-it/marking.comments.json', null],
     ['explain-it/.board.json.1.tmp', null],
     ['explain-it', null],
   ]) {
@@ -317,6 +412,71 @@ describe('toBoardsEvent', () => {
       })(...args));
   }
 });
+
+describe('toCommentsAddress', () => {
+  for (const row of [
+    ['explain-it/marking.comments.json', '/explain-it/marking'],
+    ['explain-it/board.comments.json', '/explain-it'],
+    ['explain-it/.marking.comments.json.1.ab.tmp', null],
+    ['explain-it/marking.html', null],
+    ['explain-it', null],
+  ]) {
+    const args = Array.isArray(row) ? row : [row];
+    it(`turns ${args[0]} into its address`, () =>
+      ((file, address) => {
+        assert.equal(
+          toCommentsAddress('/repo/.comments/mockups', file),
+          address,
+        );
+      })(...args));
+  }
+});
+
+/**
+ * Posts a comment, on an element unless other fields are given.
+ *
+ * @param address - The board or frame's address
+ * @param fields - The fields to send in place of the element's
+ * @returns The saved comment
+ */
+async function postComment(address, fields = { selector: 'h1', text: 'Hi' }) {
+  const response = await fetch(`${origin}/_/api/comments`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ address, note: 'Make it bigger', ...fields }),
+  });
+  assert.equal(response.status, 201);
+  return response.json();
+}
+
+/**
+ * Gives a fixture frame's comments file under `.comments/mockups/`.
+ *
+ * @param frameId - The frame's id, or `board` for the board notes
+ * @returns The path
+ */
+function commentsPath(frameId) {
+  return join(repo, '.comments/mockups/explain-it', `${frameId}.comments.json`);
+}
+
+/**
+ * Reads `comment` events from a session stream until enough have come.
+ *
+ * @param reader - The stream's reader
+ * @param count - How many events to wait for
+ * @returns Each event's parsed data
+ */
+async function readCommentEvents(reader, count) {
+  const decoder = new TextDecoder();
+  let text = '';
+  const pattern = /event: comment\ndata: (.*)\n/g;
+  while ((text.match(pattern) ?? []).length < count) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    text += decoder.decode(value);
+  }
+  return [...text.matchAll(pattern)].map((match) => JSON.parse(match[1]));
+}
 
 /**
  * Sends a PATCH to the fixture board.

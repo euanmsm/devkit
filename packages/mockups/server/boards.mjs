@@ -4,6 +4,7 @@
 //
 // Reads the boards folder: each `<board>/board.json` is a board, each frame it
 // lists is a `<frame>.html` beside it, and every write goes through a temp file.
+// A board's comments sit apart, in `<board>/` under the comments folder.
 
 import { randomBytes } from 'node:crypto';
 import {
@@ -39,12 +40,13 @@ export class BoardError extends Error {
  * Lists every board, sorted by id, with frame and open-comment counts.
  *
  * @param boardsDir - The boards folder
+ * @param commentsDir - The boards' comments folder, `.comments/mockups/`
  * @returns Each board's id, title, description, frame count and open comments
  */
-export function listBoards(boardsDir) {
+export function listBoards(boardsDir, commentsDir) {
   return listBoardIds(boardsDir).map((id) => {
     const board = readBoard(boardsDir, id);
-    const open = countBoardComments(boardsDir, id, board);
+    const open = countBoardComments(commentsDir, id, board);
     return {
       id,
       title: board.title,
@@ -116,12 +118,13 @@ export function writeBoard(boardsDir, boardId, board) {
  *
  * @param boardsDir - The boards folder
  * @param boardId - The board's id
+ * @param commentsDir - The boards' comments folder, `.comments/mockups/`
  * @returns The board, its id, and open comments for the board and per frame
  * @throws When the board does not exist
  */
-export function readBoardWithComments(boardsDir, boardId) {
+export function readBoardWithComments(boardsDir, boardId, commentsDir) {
   const board = readBoard(boardsDir, boardId);
-  const open = countBoardComments(boardsDir, boardId, board);
+  const open = countBoardComments(commentsDir, boardId, board);
   return { id: boardId, ...board, open };
 }
 
@@ -162,13 +165,13 @@ export function frameFile(boardsDir, boardId, frameId) {
 /**
  * Gives the comments file for a frame, or for the board's own notes.
  *
- * @param boardsDir - The boards folder
+ * @param commentsDir - The boards' comments folder, `.comments/mockups/`
  * @param boardId - The board's id
  * @param frameId - The frame's id, or `board` for the board's notes
  * @returns The file's path
  */
-export function commentsFile(boardsDir, boardId, frameId) {
-  return join(boardsDir, boardId, `${frameId}${COMMENTS_SUFFIX}`);
+export function commentsFile(commentsDir, boardId, frameId) {
+  return join(commentsDir, boardId, `${frameId}${COMMENTS_SUFFIX}`);
 }
 
 // ---- Helpers ----------------------------------------------------------------
@@ -208,20 +211,20 @@ function boardFile(boardsDir, boardId) {
 /**
  * Counts open comments on the board itself and on each of its frames.
  *
- * @param boardsDir - The boards folder
+ * @param commentsDir - The boards' comments folder
  * @param boardId - The board's id
  * @param board - The parsed board
  * @returns The board's own count and a count per frame id
  */
-function countBoardComments(boardsDir, boardId, board) {
+function countBoardComments(commentsDir, boardId, board) {
   const frames = Object.fromEntries(
     board.frames.map((frame) => [
       frame.id,
-      countOpen(commentsFile(boardsDir, boardId, frame.id)),
+      countOpen(commentsFile(commentsDir, boardId, frame.id)),
     ]),
   );
   return {
-    board: countOpen(commentsFile(boardsDir, boardId, 'board')),
+    board: countOpen(commentsFile(commentsDir, boardId, 'board')),
     frames,
   };
 }

@@ -2,10 +2,12 @@
 // Init
 // ============================================================================
 //
-// Sets a repo up for mockups: the `.mockups/` folder with a starter config,
-// the empty shell and an example board, the channel server in `.mcp.json`, the
-// npm scripts and the Claude Code skill. Never overwrites a file, server or
-// script that exists, except a skill file the package itself manages.
+// Sets a repo up for mockups: first the comments setup, from the comments
+// package (the `.comments/` folder, the `comments` npm script and the channel
+// server in `.mcp.json`), then the `.mockups/` folder with a starter config,
+// the empty shell and an example board, the npm scripts and the Claude Code
+// skill. Never overwrites a file, server or script that exists, except a skill
+// file the package itself manages.
 
 import {
   copyFileSync,
@@ -16,44 +18,38 @@ import {
 } from 'node:fs';
 import { basename, dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { initComments } from '@euanmsm/comments/init';
+import { commentsFolder } from '@euanmsm/comments/server';
 import { runBoardsCli } from '../scripts/boards-cli.mjs';
 import { frameFile } from './boards.mjs';
-import { MOCKUPS_DIR_NAME } from './config.mjs';
+import { COMMENTS_SOURCE, MOCKUPS_DIR_NAME } from './config.mjs';
 import { syncSkill } from './skill.mjs';
-
-/** The `.mcp.json` entry that starts the comments channel server. */
-export const MCP_SERVER = {
-  command: 'npx',
-  args: ['--no-install', 'mockups', 'channel', 'mockups=MOCKUPS_PORT'],
-};
 
 /** The `package.json` scripts init adds, each only when absent. */
 export const PACKAGE_SCRIPTS = {
   mockups: 'mockups dev',
   boards: 'mockups boards',
-  'comments:mockups': 'mockups comments',
 };
 
 /**
- * Writes the starter files into a repo, keeping any that exist.
+ * Writes the comments setup, then the starter files, into a repo, keeping any that exist.
  *
  * @param repoDir - The repo's root
- * @returns Each file's path from the root, and whether it was written, updated or kept
+ * @returns Each file's path from the root, and whether it was written, updated, kept or skipped
  */
 export async function initMockups(repoDir) {
+  const comments = initComments({ repoDir });
   const mockupsDir = join(repoDir, MOCKUPS_DIR_NAME);
   const results = [
     writeNew(join(mockupsDir, 'config.json'), starterConfig(repoDir)),
-    writeNew(join(mockupsDir, '.gitignore'), '.local/\n'),
     copyNew(
       join(TEMPLATES_DIR, 'shells/none.html'),
       join(mockupsDir, 'shells/none.html'),
     ),
-    await addExampleBoard(mockupsDir),
-    addMcpServer(join(repoDir, '.mcp.json')),
+    await addExampleBoard(repoDir, mockupsDir),
     addScripts(join(repoDir, 'package.json')),
   ].map(({ file, outcome }) => ({ path: relative(repoDir, file), outcome }));
-  return [...results, addSkill(repoDir)];
+  return [...comments, ...results, addSkill(repoDir)];
 }
 
 /**
@@ -69,11 +65,12 @@ export async function runInit(repoDir) {
 Next:
   1. List your global stylesheets under "stylesheets" in .mockups/config.json
   2. npm run mockups, and open the address it prints
-  3. Commit .mockups/, .mcp.json, package.json and .claude/skills/mockups/
+  3. Commit .comments/, .mockups/, .mcp.json, package.json and
+     .claude/skills/mockups/
 
 The setup guide, node_modules/@euanmsm/mockups/docs/setup.md, covers each step,
-and sending comments straight to a Claude session. The package's README
-explains boards, frames and the canvas.`);
+and sending comments straight to a Claude session with the comments channel.
+The package's README explains boards, frames and the canvas.`);
 }
 
 // ---- Helpers ----------------------------------------------------------------
@@ -138,17 +135,19 @@ function starterConfig(repoDir) {
 /**
  * Makes the example board with the boards CLI, so it is valid, unless the folder exists.
  *
+ * @param repoDir - The repo's root
  * @param mockupsDir - The `.mockups` folder
  * @returns The board's folder and whether it was written or kept
  * @throws When the boards CLI refuses a step
  */
-async function addExampleBoard(mockupsDir) {
+async function addExampleBoard(repoDir, mockupsDir) {
   const boardsDir = join(mockupsDir, 'boards');
   const boardDir = join(boardsDir, EXAMPLE_BOARD);
   if (existsSync(boardDir)) return { file: boardDir, outcome: 'kept' };
   mkdirSync(boardsDir, { recursive: true });
   const context = {
     boardsDir,
+    commentsDir: commentsFolder(COMMENTS_SOURCE, repoDir).dir,
     shellsDir: join(mockupsDir, 'shells'),
     log: () => {},
     error: (text) => {
@@ -244,22 +243,6 @@ function copyNew(from, to) {
   mkdirSync(dirname(to), { recursive: true });
   copyFileSync(from, to);
   return { file: to, outcome: 'wrote' };
-}
-
-/**
- * Adds the channel server to `.mcp.json`, creating the file when it is missing.
- *
- * @param file - The `.mcp.json` path
- * @returns The file and whether it was written, updated or kept
- * @throws When the file exists but is not a JSON object
- */
-function addMcpServer(file) {
-  const exists = existsSync(file);
-  const config = exists ? readJsonObject(file) : {};
-  if (config.mcpServers?.mockups) return { file, outcome: 'kept' };
-  config.mcpServers = { ...config.mcpServers, mockups: MCP_SERVER };
-  writeFileSync(file, `${JSON.stringify(config, null, 2)}\n`);
-  return { file, outcome: exists ? 'updated' : 'wrote' };
 }
 
 /**

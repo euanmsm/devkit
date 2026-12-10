@@ -3,7 +3,8 @@
 // ============================================================================
 //
 // The changes the canvas makes to a board: edit an item's words, and delete an
-// item or the whole board, along with the files that go with it.
+// item or the whole board, along with the files that go with it, its comments
+// files under `.comments/mockups/` included.
 
 import { existsSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
@@ -45,15 +46,17 @@ export function editItem(boardsDir, boardId, { kind, id, ...fields }) {
 }
 
 /**
- * Deletes a section or frame, and anything that depends on it.
+ * Deletes a section or frame, and anything that depends on it: a frame's HTML
+ * and comments files go with it, while a section's frames stay on the board.
  *
  * @param boardsDir - The boards folder
  * @param boardId - The board's id
  * @param target - The item's `kind` and `id`
+ * @param commentsDir - The boards' comments folder, `.comments/mockups/`
  * @returns The saved board
  * @throws When the board or item does not exist
  */
-export function deleteItem(boardsDir, boardId, { kind, id }) {
+export function deleteItem(boardsDir, boardId, { kind, id }, commentsDir) {
   const remove = REMOVERS[kind];
   if (!remove) {
     throw new BoardError('invalid_change', `A ${kind} cannot be deleted`);
@@ -61,20 +64,22 @@ export function deleteItem(boardsDir, boardId, { kind, id }) {
   const board = readBoard(boardsDir, boardId);
   findItem(board, kind, id);
   const saved = saveChange(boardsDir, boardId, remove(board, id));
-  if (kind === 'frame') removeFrameFiles(boardsDir, boardId, id);
+  if (kind === 'frame') removeFrameFiles(boardsDir, commentsDir, boardId, id);
   return saved;
 }
 
 /**
- * Deletes a board's folder with its frames, comments and styles.
+ * Deletes a board's folder with its frames and styles, and its comments folder.
  *
  * @param boardsDir - The boards folder
  * @param boardId - The board's id
+ * @param commentsDir - The boards' comments folder, `.comments/mockups/`
  * @throws When the board does not exist
  */
-export function deleteBoard(boardsDir, boardId) {
+export function deleteBoard(boardsDir, boardId, commentsDir) {
   readBoard(boardsDir, boardId);
   rmSync(join(boardsDir, boardId), { recursive: true });
+  rmSync(join(commentsDir, boardId), { recursive: true, force: true });
 }
 
 // ---- Helpers ----------------------------------------------------------------
@@ -198,13 +203,14 @@ function without(board, list, id) {
  * Deletes a frame's HTML and comments files.
  *
  * @param boardsDir - The boards folder
+ * @param commentsDir - The boards' comments folder
  * @param boardId - The board's id
  * @param frameId - The frame's id
  */
-function removeFrameFiles(boardsDir, boardId, frameId) {
+function removeFrameFiles(boardsDir, commentsDir, boardId, frameId) {
   for (const file of [
     frameFile(boardsDir, boardId, frameId),
-    commentsFile(boardsDir, boardId, frameId),
+    commentsFile(commentsDir, boardId, frameId),
   ]) {
     if (existsSync(file)) rmSync(file);
   }

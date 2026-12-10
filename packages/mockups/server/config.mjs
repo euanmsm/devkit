@@ -3,13 +3,18 @@
 // ============================================================================
 //
 // Finds the repo's `.mockups/` folder and reads its `config.json` into the
-// absolute paths and settings the server and every command share.
+// absolute paths and settings the server and every command share. The boards'
+// comments and the saved options live in the repo's `.comments/` folder.
 
 import { existsSync, readFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
+import { commentsFolder, optionsFileOf } from '@euanmsm/comments/server';
 
 /** The folder at the repo's root holding the boards, shells and settings. */
 export const MOCKUPS_DIR_NAME = '.mockups';
+
+/** The source mockups' comments are saved under, in `.comments/<source>/`. */
+export const COMMENTS_SOURCE = 'mockups';
 
 /** The port the server listens on when `MOCKUPS_PORT` is unset. */
 export const DEFAULT_PORT = 6008;
@@ -49,12 +54,11 @@ export function findMockupsRepo(start = process.cwd()) {
  *
  * @param repoDir - The repo's root
  * @param config - The parsed `config.json`
- * @returns The settings: folders, the options file, the name, the stylesheets and the CSS modules
+ * @returns The settings: folders, the comments folder, the options file, the name, the stylesheets and the CSS modules
  * @throws When a setting has the wrong type
  */
 export function buildMockups(repoDir, config) {
   const mockupsDir = join(repoDir, MOCKUPS_DIR_NAME);
-  const localDir = join(mockupsDir, '.local');
   return {
     repoDir,
     mockupsDir,
@@ -62,8 +66,8 @@ export function buildMockups(repoDir, config) {
       ? resolve(process.env.MOCKUPS_BOARDS_DIR)
       : join(mockupsDir, 'boards'),
     shellsDir: join(mockupsDir, 'shells'),
-    localDir,
-    optionsFile: join(localDir, 'options.json'),
+    commentsDir: commentsFolder(COMMENTS_SOURCE, repoDir).dir,
+    optionsFile: optionsFileOf(repoDir),
     name: optionalString(config, 'name') ?? basename(repoDir),
     stylesheets: readStylesheets(config),
     cssModules: readCssModules(repoDir, config.cssModules),

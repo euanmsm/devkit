@@ -3,7 +3,8 @@
 // ============================================================================
 //
 // Covers reading, validating and writing boards, finding comment addresses,
-// and each change the canvas makes, with what a delete takes along.
+// and each change the canvas makes, with what a delete takes along, the
+// comments files under the separate comments folder included.
 
 import {
   cpSync,
@@ -33,22 +34,26 @@ import {
 const FIXTURE_DIR = join(import.meta.dirname, 'fixtures/boards');
 const BOARD = 'explain-it';
 
+let root = '';
 let dir = '';
+let comments = '';
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), 'boards-'));
+  root = mkdtempSync(join(tmpdir(), 'boards-'));
+  dir = join(root, 'boards');
+  comments = join(root, 'comments');
   cpSync(FIXTURE_DIR, dir, { recursive: true });
 });
 
 afterEach(() => {
-  rmSync(dir, { recursive: true });
+  rmSync(root, { recursive: true });
 });
 
 describe('listBoards', () => {
   it('lists each board with its frame and open-comment counts', () => {
     saveComments('step-card', ['open', 'resolved']);
     saveComments('board', ['open']);
-    assert.deepEqual(listBoards(dir), [
+    assert.deepEqual(listBoards(dir, comments), [
       {
         id: BOARD,
         title: 'Explain it',
@@ -62,16 +67,24 @@ describe('listBoards', () => {
   it('skips folders with no board.json', () => {
     mkdirSync(join(dir, 'loose'));
     assert.deepEqual(
-      listBoards(dir).map((board) => board.id),
+      listBoards(dir, comments).map((board) => board.id),
       [BOARD],
     );
+  });
+
+  it('counts only comments in the comments folder, not one left in the boards folder', () => {
+    writeFileSync(
+      join(dir, BOARD, 'marking.comments.json'),
+      JSON.stringify([{ id: 'c_old', status: 'open' }]),
+    );
+    assert.equal(listBoards(dir, comments)[0].open, 0);
   });
 });
 
 describe('readBoardWithComments', () => {
   it('adds open counts for the board and each frame', () => {
     saveComments('marking', ['open', 'open']);
-    const board = readBoardWithComments(dir, BOARD);
+    const board = readBoardWithComments(dir, BOARD, comments);
     assert.equal(board.id, BOARD);
     assert.deepEqual(board.open, {
       board: 0,
@@ -81,7 +94,7 @@ describe('readBoardWithComments', () => {
 
   it('refuses a missing board', () => {
     assert.throws(
-      () => readBoardWithComments(dir, 'nope'),
+      () => readBoardWithComments(dir, 'nope', comments),
       (error) => error.message.includes('No board nope'),
     );
   });
@@ -244,6 +257,20 @@ describe('editItem', () => {
     assert.equal(board.sections[0].title, 'Room');
   });
 
+  it("renames a frame, keeping its id and so its comments' address", () => {
+    saveComments('marking', ['open']);
+    const board = editItem(dir, BOARD, {
+      kind: 'frame',
+      id: 'marking',
+      title: 'Marked',
+    });
+    assert.equal(board.frames[1].title, 'Marked');
+    assert.equal(
+      readBoardWithComments(dir, BOARD, comments).open.frames.marking,
+      1,
+    );
+  });
+
   it('edits the board and removes an emptied description', () => {
     const board = editItem(dir, BOARD, {
       kind: 'board',
@@ -312,25 +339,41 @@ describe('editItem', () => {
 });
 
 describe('deleteItem', () => {
-  it('deletes a frame with its files', () => {
+  it('deletes a frame with its HTML and comments files, keeping the rest', () => {
     saveComments('step-card', ['open']);
-    const board = deleteItem(dir, BOARD, { kind: 'frame', id: 'step-card' });
+    saveComments('marking', ['open']);
+    saveComments('board', ['open']);
+    const board = deleteItem(
+      dir,
+      BOARD,
+      { kind: 'frame', id: 'step-card' },
+      comments,
+    );
     assert.deepEqual(
       board.frames.map((frame) => frame.id),
       ['marking', 'start'],
     );
     assert.equal(existsSync(join(dir, BOARD, 'step-card.html')), false);
-    assert.equal(
-      existsSync(join(dir, BOARD, 'step-card.comments.json')),
-      false,
-    );
+    assert.deepEqual(readdirSync(join(comments, BOARD)).sort(), [
+      'board.comments.json',
+      'marking.comments.json',
+    ]);
+  });
+
+  it('deletes a frame that has no comments file', () => {
+    deleteItem(dir, BOARD, { kind: 'frame', id: 'start' }, comments);
+    assert.equal(existsSync(join(dir, BOARD, 'start.html')), false);
+    assert.equal(existsSync(comments), false);
   });
 
   it("moves a deleted section's frames out", () => {
-    const board = deleteItem(dir, BOARD, {
-      kind: 'section',
-      id: 'teacher-room',
-    });
+    saveComments('step-card', ['open']);
+    const board = deleteItem(
+      dir,
+      BOARD,
+      { kind: 'section', id: 'teacher-room' },
+      comments,
+    );
     assert.deepEqual(
       board.sections.map((section) => section.id),
       ['student-window'],
@@ -342,6 +385,10 @@ describe('deleteItem', () => {
     });
     assert.ok(!Object.hasOwn(board.frames[1], 'section'));
     assert.equal(existsSync(join(dir, BOARD, 'step-card.html')), true);
+    assert.equal(
+      existsSync(join(comments, BOARD, 'step-card.comments.json')),
+      true,
+    );
   });
 
   for (const row of ['page', 'arrow', 'note']) {
@@ -349,7 +396,7 @@ describe('deleteItem', () => {
     it(`refuses the unknown kind ${args[0]}`, () =>
       ((kind) => {
         assert.throws(
-          () => deleteItem(dir, BOARD, { kind, id: 'x' }),
+          () => deleteItem(dir, BOARD, { kind, id: 'x' }, comments),
           (error) => error.message.includes('cannot be deleted'),
         );
       })(...args));
@@ -357,14 +404,25 @@ describe('deleteItem', () => {
 });
 
 describe('deleteBoard', () => {
-  it("removes the board's folder", () => {
-    deleteBoard(dir, BOARD);
+  it("removes the board's folder and its comments folder, keeping other boards' comments", () => {
+    saveComments('marking', ['open']);
+    saveComments('board', ['open']);
+    mkdirSync(join(comments, 'other'), { recursive: true });
+    writeFileSync(join(comments, 'other/board.comments.json'), '[]');
+    deleteBoard(dir, BOARD, comments);
+    assert.equal(existsSync(join(dir, BOARD)), false);
+    assert.equal(existsSync(join(comments, BOARD)), false);
+    assert.equal(existsSync(join(comments, 'other/board.comments.json')), true);
+  });
+
+  it('removes a board that has no comments', () => {
+    deleteBoard(dir, BOARD, comments);
     assert.equal(existsSync(join(dir, BOARD)), false);
   });
 
   it('refuses a missing board', () => {
     assert.throws(
-      () => deleteBoard(dir, 'nope'),
+      () => deleteBoard(dir, 'nope', comments),
       (error) => error.message.includes('No board nope'),
     );
   });
@@ -377,12 +435,13 @@ describe('deleteBoard', () => {
  * @param statuses - One status per comment
  */
 function saveComments(frameId, statuses) {
-  const comments = statuses.map((status, index) => ({
+  const list = statuses.map((status, index) => ({
     id: `c_${index}`,
     status,
   }));
+  mkdirSync(join(comments, BOARD), { recursive: true });
   writeFileSync(
-    join(dir, BOARD, `${frameId}.comments.json`),
-    JSON.stringify(comments),
+    join(comments, BOARD, `${frameId}.comments.json`),
+    JSON.stringify(list),
   );
 }
