@@ -3,41 +3,46 @@
 // ============================================================================
 //
 // Answers `/_/api/comments` for each method, through the comments store, for
-// any comments folder. The mockups version checks the address names a board or
-// frame, through the `findAddress` its caller passes, and sends new comments to
-// the connected session.
+// any comments folder. The mockups version saves under `.comments/mockups/`,
+// checks the address names a board or frame through the `findAddress` its
+// caller passes, and sends new comments to the connected session.
 
+import { relative } from 'node:path';
+import { commentsFolder } from './comments-root.mjs';
 import {
   addComment,
-  boardsFolder,
   deleteComment,
   readComments,
   updateComment,
 } from './comments-store.mjs';
+import { findRepoDir } from './repo.mjs';
 import { sendToConnectedSession } from './sessions.mjs';
 
 /**
- * Answers one mockup comments request.
+ * Answers one mockup comments request, saving under `.comments/mockups/`.
  *
  * @param request - The incoming request
  * @param url - The parsed request URL
- * @param boardsDir - The boards folder
- * @param findAddress - Finds the board or frame an address names, as `(boardsDir, address) => ({ file }) | null`, `file` being its absolute path
- * @param repoDir - The repo's root, which the file sent to a session is relative to, when not the one found from the working directory
+ * @param setup - The boards folder; `findAddress`, finding the board or frame an address names as `(boardsDir, address) => ({ file }) | null`, `file` being its absolute path; the repo's root when not the one found from the working directory; and `hintFor`, an optional `(address, found) => string` giving the line Claude gets with a new comment
  * @returns The HTTP status and the JSON body, with no body for a delete
  */
 export function answerCommentsApi(
   request,
   url,
-  boardsDir,
-  findAddress,
-  repoDir,
+  { boardsDir, findAddress, repoDir = findRepoDir(), hintFor },
 ) {
   return answerComments(request, url, {
-    folder: boardsFolder(boardsDir),
+    folder: commentsFolder('mockups', repoDir),
     lookUpAddress: (address) => findAddress(boardsDir, address),
+    fileOf: (found) => relative(repoDir, found.file),
     onAdded: (address, comment, found) =>
-      sendToConnectedSession(address, comment, found.file, repoDir),
+      sendToConnectedSession(
+        address,
+        comment,
+        found.file,
+        repoDir,
+        hintFor?.(address, found) ?? '',
+      ),
   });
 }
 
@@ -46,13 +51,13 @@ export function answerCommentsApi(
  *
  * @param request - The incoming request
  * @param url - The parsed request URL
- * @param setup - The comments folder, the check an address exists, and what runs after an add
+ * @param setup - The comments folder; the check an address exists, returning what it found or null; optionally `fileOf(found)`, the repo-relative file saved with a new comment the browser sent none for; and what runs after an add
  * @returns The HTTP status and the JSON body, with no body for a delete
  */
 export async function answerComments(
   request,
   url,
-  { folder, lookUpAddress, onAdded },
+  { folder, lookUpAddress, fileOf, onAdded },
 ) {
   const handler = COMMENT_HANDLERS[request.method ?? ''];
   if (!handler) return { status: 405, body: { error: 'method_not_allowed' } };
@@ -61,7 +66,8 @@ export async function answerComments(
   const address = String(input.address ?? '');
   const found = lookUpAddress(address);
   if (!found) return { status: 404, body: { error: 'address_not_found' } };
-  const answer = runHandler(handler, { ...input, address }, folder);
+  const file = typeof input.file === 'string' ? input.file : fileOf?.(found);
+  const answer = runHandler(handler, { ...input, address, file }, folder);
   if (request.method === 'POST' && answer.status === 201) {
     onAdded?.(address, answer.body, found);
   }

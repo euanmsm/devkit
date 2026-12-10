@@ -3,15 +3,19 @@
 // ============================================================================
 //
 // Builds the Vite plugin that answers the comment overlay and Claude sessions
-// inside a dev server, saving comments under one folder. Storybook and the web
-// app each make one.
+// inside a dev server, saving comments under `.comments/<source>/`, sharing
+// the options in `.comments/.local/options.json`, and registering the server
+// in `.comments/.local/servers.json` for the channel to find. Storybook's
+// addon and an app's Vite config each make one.
 
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { answerComments } from './comments-api.mjs';
-import { addressOfCommentsFile, plainFolder } from './comments-store.mjs';
+import { commentsFolder, localDir, optionsFileOf } from './comments-root.mjs';
+import { addressOfCommentsFile } from './comments-store.mjs';
 import { openEventStream, sendEvent } from './events.mjs';
 import { answerOptionsApi } from './options.mjs';
+import { registerWhenListening } from './registry.mjs';
 import { findRepoDir } from './repo.mjs';
 import {
   answerSessionsApi,
@@ -22,24 +26,30 @@ import {
 /**
  * Builds the Vite plugin serving comments, options, change events and sessions.
  *
- * @param setup - The plugin's name, comments folder, options file, address pattern, whether only this computer may call it, and the repo's root when not the one found from the working directory
- * @returns The plugin, whose routes run in the dev server
+ * @param setup - The source's name; whether only this computer may call it; the pattern every address must match, when not any safe slash-led path; the repo's root when not the one found from the working directory; and the HTTP server to register, when Vite runs in middleware mode and has none of its own
+ * @returns The plugin, whose routes run in the dev server only
  */
 export function commentsPlugin({
-  name,
-  commentsDir,
-  optionsFile,
-  addressPattern,
+  source = 'app',
   loopbackOnly = false,
+  addressPattern,
   repoDir = findRepoDir(),
-}) {
-  const folder = plainFolder(commentsDir);
-  const routes = buildRoutes({ folder, optionsFile, addressPattern, repoDir });
+  httpServer,
+} = {}) {
+  const folder = commentsFolder(source, repoDir);
+  const isAddress = addressPattern
+    ? (address) => addressPattern.test(address)
+    : isSafeAddress;
+  const routes = buildRoutes({ folder, isAddress, repoDir });
   return {
-    name,
+    name: `comments:${source}`,
+    apply: 'serve',
     configureServer(server) {
       mkdirSync(folder.dir, { recursive: true });
+      mkdirSync(localDir(repoDir), { recursive: true });
       watchComments(server.watcher, folder);
+      const http = httpServer ?? findHttpServer(server);
+      if (http) registerWhenListening(http, source, repoDir);
       server.middlewares.use((request, response, next) => {
         const url = new URL(request.url ?? '/', 'http://localhost');
         const route = routes[url.pathname];
@@ -53,6 +63,21 @@ export function commentsPlugin({
   };
 }
 
+/**
+ * Tells whether an address is a safe slash-led path: no empty, `.` or `..` segments and no backslashes.
+ *
+ * @param address - The address, such as `/classes/[classId]`
+ * @returns True for an address the plugin accepts without a pattern
+ */
+export function isSafeAddress(address) {
+  if (typeof address !== 'string' || !address.startsWith('/')) return false;
+  if (/[\\\0]/.test(address)) return false;
+  return address
+    .slice(1)
+    .split('/')
+    .every((segment) => segment !== '' && segment !== '.' && segment !== '..');
+}
+
 // ---- Helpers ----------------------------------------------------------------
 
 const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
@@ -60,21 +85,18 @@ const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 /**
  * Maps each address the overlay and channel call to what answers it.
  *
- * @param setup - The comments folder, options file, address pattern and repo root
+ * @param setup - The comments folder, the address check and the repo root
  * @returns Each route, by its pathname
  */
-function buildRoutes({ folder, optionsFile, addressPattern, repoDir }) {
+function buildRoutes({ folder, isAddress, repoDir }) {
+  const optionsFile = optionsFileOf(repoDir);
   const answerSessions = async (request, response, url) =>
     reply(response, await answerSessionsApi(request, url.pathname));
   return {
     '/_/api/comments': async (request, response, url) =>
       reply(
         response,
-        await answerCommentsIn(request, url, {
-          folder,
-          addressPattern,
-          repoDir,
-        }),
+        await answerCommentsIn(request, url, { folder, isAddress, repoDir }),
       ),
     '/_/api/options': async (request, response) =>
       reply(response, await answerOptions(request, optionsFile)),
@@ -84,6 +106,18 @@ function buildRoutes({ folder, optionsFile, addressPattern, repoDir }) {
     '/_/sessions/listen': async (_request, response, url) =>
       listenForComments(response, url),
   };
+}
+
+/**
+ * Finds the HTTP server a Vite dev server answers on: its own, or in
+ * middleware mode the one its host passed for websockets, as Storybook does.
+ *
+ * @param server - The Vite dev server
+ * @returns The Node HTTP server, or null when there is none to find
+ */
+function findHttpServer(server) {
+  const options = server.config?.server ?? {};
+  return server.httpServer ?? options.ws?.server ?? options.hmr?.server ?? null;
 }
 
 /**
@@ -112,17 +146,17 @@ function isFromThisComputer(request) {
 }
 
 /**
- * Answers the comments API for addresses the pattern accepts, sending new ones on.
+ * Answers the comments API for addresses the check accepts, sending new ones on.
  *
  * @param request - The incoming request
  * @param url - The parsed request URL
- * @param setup - The comments folder, address pattern and repo root
+ * @param setup - The comments folder, the address check and the repo root
  * @returns The HTTP status and the JSON body
  */
-function answerCommentsIn(request, url, { folder, addressPattern, repoDir }) {
+function answerCommentsIn(request, url, { folder, isAddress, repoDir }) {
   return answerComments(request, url, {
     folder,
-    lookUpAddress: (address) => (addressPattern.test(address) ? {} : null),
+    lookUpAddress: (address) => (isAddress(address) ? {} : null),
     onAdded: (address, comment) =>
       sendToConnectedSession(
         address,

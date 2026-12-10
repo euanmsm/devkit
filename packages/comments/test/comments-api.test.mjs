@@ -3,8 +3,9 @@
 // ============================================================================
 //
 // Covers the mockups comments API: frame comments and board notes saved at
-// their addresses, and addresses with no board or frame refused, through a
-// `findAddress` shaped like the mockups package's.
+// their addresses under `.comments/mockups/` with their file, and addresses
+// with no board or frame refused, through a `findAddress` shaped like the
+// mockups package's.
 
 import assert from 'node:assert/strict';
 import {
@@ -30,11 +31,17 @@ const BOARD = {
 
 let dir = '';
 
+let boardsDir = '';
+
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'comments-api-'));
-  mkdirSync(join(dir, 'explain-it'));
-  writeFileSync(join(dir, 'explain-it/board.json'), JSON.stringify(BOARD));
-  writeFileSync(join(dir, 'explain-it/start.html'), '<h1>Start</h1>');
+  boardsDir = join(dir, '.mockups/boards');
+  mkdirSync(join(boardsDir, 'explain-it'), { recursive: true });
+  writeFileSync(
+    join(boardsDir, 'explain-it/board.json'),
+    JSON.stringify(BOARD),
+  );
+  writeFileSync(join(boardsDir, 'explain-it/start.html'), '<h1>Start</h1>');
 });
 
 afterEach(() => {
@@ -52,6 +59,11 @@ describe('answerCommentsApi', () => {
     const read = await call('GET', '/_/api/comments?address=/explain-it/start');
     assert.equal(added.status, 201);
     assert.deepEqual(read.body, [added.body]);
+    assert.equal(added.body.file, '.mockups/boards/explain-it/start.html');
+    assert.equal(
+      existsSync(join(dir, '.comments/mockups/explain-it/start.comments.json')),
+      true,
+    );
   });
 
   it('saves a board note with its point', async () => {
@@ -63,6 +75,10 @@ describe('answerCommentsApi', () => {
     assert.equal(added.status, 201);
     assert.deepEqual(added.body.at, { x: 320, y: 96 });
     assert.equal('selector' in added.body, false);
+    assert.equal(
+      existsSync(join(dir, '.comments/mockups/explain-it/board.comments.json')),
+      true,
+    );
   });
 
   it('refuses an address with no frame', async () => {
@@ -97,7 +113,7 @@ function findAddress(boardsDir, address) {
 }
 
 /**
- * Sends one request through the mockups comments API over the test's boards folder.
+ * Sends one request through the mockups comments API over the test's repo.
  *
  * @param method - The HTTP method
  * @param url - The address with its query
@@ -107,10 +123,9 @@ function findAddress(boardsDir, address) {
 function call(method, url, body) {
   const chunks = body ? [Buffer.from(JSON.stringify(body))] : [];
   const request = Object.assign(Readable.from(chunks), { method, url });
-  return answerCommentsApi(
-    request,
-    new URL(url, 'http://localhost'),
-    dir,
+  return answerCommentsApi(request, new URL(url, 'http://localhost'), {
+    boardsDir,
     findAddress,
-  );
+    repoDir: dir,
+  });
 }

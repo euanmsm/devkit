@@ -128,17 +128,6 @@ describe('the boards folder', () => {
     assert.equal('resolution' in reopened, false);
     assert.equal(reopened.status, 'open');
   });
-
-  it('uses MOCKUPS_BOARDS_DIR when given no folder', () => {
-    const saved = process.env.MOCKUPS_BOARDS_DIR;
-    process.env.MOCKUPS_BOARDS_DIR = dir;
-    try {
-      assert.equal(boardsFolder().dir, dir);
-    } finally {
-      if (saved === undefined) delete process.env.MOCKUPS_BOARDS_DIR;
-      else process.env.MOCKUPS_BOARDS_DIR = saved;
-    }
-  });
 });
 
 describe('a plain folder', () => {

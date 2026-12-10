@@ -3,9 +3,10 @@
 // ============================================================================
 //
 // The Node pieces a server answering the comment overlay needs, such as the
-// mockups server: the comments store and API, the Claude sessions, the event
-// stream, the saved options, the repo helpers, and the folders the browser
-// files sit in.
+// mockups server: the `.comments/` paths and config, the comments store and
+// API, the registry of running servers, the Claude sessions, the event stream,
+// the saved options, the repo helpers, and the folders the browser files sit
+// in.
 
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
@@ -22,6 +23,27 @@ export {
   updateComment,
 } from './comments-store.mjs';
 export { answerComments, answerCommentsApi } from './comments-api.mjs';
+export {
+  COMMENTS_DIR_NAME,
+  commentsFolder,
+  commentsRoot,
+  configFileOf,
+  DEFAULT_CONFIG,
+  listSources,
+  localDir,
+  optionsFileOf,
+  readConfig,
+  registryFileOf,
+  sourceHint,
+} from './comments-root.mjs';
+export {
+  isRunning,
+  liveServers,
+  readRegistry,
+  registerServer,
+  registerWhenListening,
+  unregisterServer,
+} from './registry.mjs';
 export {
   answerSessionsApi,
   listenForComments,

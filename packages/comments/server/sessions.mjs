@@ -55,12 +55,14 @@ export async function answerSessionsApi(request, address) {
  * @param comment - The saved comment
  * @param filePath - The file to edit for the comment, absolute
  * @param repoDir - The repo's root, which the sent file path is relative to, when not the one found from the working directory
+ * @param hint - A line telling Claude how to act on this comment, which wins over the source's hint in the config
  */
 export function sendToConnectedSession(
   address,
   comment,
   filePath,
   repoDir = findRepoDir(),
+  hint = '',
 ) {
   const session = sessions.get(connectedId);
   if (!session) return;
@@ -68,6 +70,7 @@ export function sendToConnectedSession(
     address,
     file: relative(repoDir, filePath),
     comment: pickSentFields(comment),
+    ...(hint ? { hint } : {}),
   });
   session.response.write(`event: comment\ndata: ${data}\n\n`);
 }
