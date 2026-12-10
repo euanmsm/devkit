@@ -32,8 +32,8 @@ Two ways to get a screen up, preferring the first:
 
 ### Before and after
 
-Check out the base commit in a second worktree with devkit's `wt`, which gives
-it its own ports and database. Run the same capture on both copies:
+Check out the base commit in a second worktree, with its own ports and database.
+Run the same capture on both copies:
 
 - **Web screenshots:** compare the two pixel by pixel to highlight what changed,
   and to catch screens that changed by accident.

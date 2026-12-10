@@ -25,9 +25,8 @@ It tries these in order and stops at the first answer:
    installed. A stack it cannot read stops the command and asks for `--base`,
    since guessing could move a mid-stack PR.
 4. **The parent git recorded when the branch was created**:
-   `branch.<name>.vscode-merge-base` in git config. VS Code, Claude Code
-   worktrees and `wt -b <branch> -f <base>` all write it. A value naming the
-   branch itself is ignored.
+   `branch.<name>.vscode-merge-base` in git config. VS Code and Claude Code
+   worktrees both write it. A value naming the branch itself is ignored.
 5. **The branch reflog's oldest entry**, when it reads
    `branch: Created from <name>` and `<name>` is a branch rather than a commit.
 6. **`baseBranch`**, only when none of the above answers.

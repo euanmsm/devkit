@@ -18,7 +18,6 @@ developing.
 | [`@euanmsm/shellgate`](packages/shellgate) | Blocks Bash commands that edit repository files, leaving Edit and Write the only way in |
 | [`@euanmsm/secure`](packages/secure)       | Scans for leaked secrets, malicious patterns and tampered lockfiles                     |
 | [`@euanmsm/vouch`](packages/vouch)         | Lets named packages run install scripts while blocking everyone else                    |
-| [`@euanmsm/wt`](packages/wt)               | Runs git worktrees side by side, each with its own ports, env files and database        |
 | [`@euanmsm/crib`](packages/crib)           | Terminal cheat sheets for everyday CLIs, plus short courses with practice               |
 | [`@euanmsm/mockups`](packages/mockups)     | Page mockups in the app's real styles, with browser comments that reach Claude Code     |
 | [`@euanmsm/skills`](packages/skills)       | Writes shared Claude Code skills into a repository from one config file                 |
