@@ -5,7 +5,7 @@
 // Listens to the server's events: a reload touching this address, held back
 // while a note is typed, and changed comments, options or sessions redraw.
 
-import { showToolbarSide } from './keys.js';
+import { showBar } from './bar.js';
 import { refreshPanel } from './panel.js';
 import { drawPins, refreshComments } from './pins.js';
 import { refreshSessions } from './session.js';
@@ -76,13 +76,13 @@ function touchesThisAddress(changed) {
 }
 
 /**
- * Takes options saved in any tab, moving an app's toolbar and redrawing the pins and panel.
+ * Takes options saved in any tab, moving or minimising an app's bar and redrawing the pins and panel.
  *
  * @param options - Every option after the change
  */
 function applyOptions(options) {
   overlay.options = options;
-  if (!overlay.inFrame) showToolbarSide(options.overlayBarSide);
+  if (!overlay.inFrame) showBar(options);
   drawPins();
   refreshPanel();
 }

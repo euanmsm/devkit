@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "comments": {
+      "command": "npx",
+      "args": ["--no-install", "comments", "channel", "--root", "playground"]
+    }
+  }
+}

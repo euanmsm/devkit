@@ -2,16 +2,19 @@
 
 Mockups are plain HTML files that use the repo's real styles, laid out as frames
 on boards you pan and zoom. Comments typed in the browser are saved as JSON
-files. When you ask, Claude reads the open comments, makes the changes, and
-marks each one resolved. This doc records the decisions behind the package and
-the contract between its parts. The [README](../README.md) covers using it,
-[setup.md](setup.md) setting it up in a repo, and [future.md](future.md) sending
-comments straight into a running Claude session.
+files in `.comments/mockups/`. When you ask, Claude reads the open comments,
+makes the changes, and marks each one resolved. This doc records the decisions
+behind the package and the contract between its parts. The
+[README](../README.md) covers using it, [setup.md](setup.md) setting it up in a
+repo, and [future.md](future.md) sending comments straight into a running Claude
+session.
 
 It was first built inside one app's repo, and the examples (Explain it,
 Northfield, the teacher and student shells) come from there. The comment
-overlay, the comments store and API, the sessions and the channel server now
-live in `@euanmsm/comments`, which this package depends on.
+overlay, the comments store and API, the sessions, the `comments` command and
+the channel server now live in `@euanmsm/comments`, which this package depends
+on. Every host it serves, these boards, Storybook and an app, saves its comments
+under one `.comments/` folder at the repo's root.
 
 ## What it looks like day to day
 
@@ -22,9 +25,9 @@ live in `@euanmsm/comments`, which this package depends on.
    click any element in a frame, and type a note. It is saved to that frame's
    comments file straight away, and a pin marks the element. Clicking empty
    canvas leaves a note on the board itself.
-4. Tell Claude to pick up the mockup comments. Claude runs
-   `npm run comments:mockups` to list every open comment, edits each frame's
-   HTML, then marks each comment resolved with a one-line note on what changed.
+4. Tell Claude to pick up the mockup comments. Claude runs `npm run comments` to
+   list every open comment, edits each frame's HTML, then marks each comment
+   resolved with `npx comments resolve` and a one-line note on what changed.
 5. The frame reloads when its HTML changes. Resolved pins turn grey and show
    Claude's note.
 
@@ -227,7 +230,7 @@ scaled with the camera.
 ## The server
 
 A small Node server with no build step. It uses Lightning CSS to build the
-component stylesheet, and the MCP SDK only in the channel server. It:
+component stylesheet. It:
 
 - Serves the canvas app, and each frame wrapped in its shell with the overlay
 - Serves the repo's stylesheets, the packages they import from `node_modules`,
@@ -241,25 +244,29 @@ component stylesheet, and the MCP SDK only in the channel server. It:
   a comments file only redraws the pins.
 - Answers the comments API, which the overlay and canvas use to add, change and
   delete comments
-- Keeps every saved choice in the gitignored `.mockups/.local/options.json`: the
-  theme, the toolbar's side, the app overlay bar's side and whether to show
-  resolved comments. Nothing is saved in the browser. Each page it serves
-  carries the saved theme on its `<html>` tag, so nothing flashes the wrong
-  theme
+- Keeps every saved choice in the gitignored `.comments/.local/options.json`,
+  which the comment bar on Storybook and apps shares: the theme, the toolbar's
+  side, the app overlay bar's side and whether to show resolved comments.
+  Nothing is saved in the browser. Each page it serves carries the saved theme
+  on its `<html>` tag, so nothing flashes the wrong theme
+- Lists itself in `.comments/.local/servers/mockups.json` while it runs, so the
+  `comments` channel finds it. A server that `render` starts stays out of the
+  list
 - Listens only on `127.0.0.1`, because a comment can become an instruction to a
   Claude session
 
 The server reads boards and comments files fresh on every request and keeps
-nothing in memory. The server and both scripts write a file the same way: write
-a temporary file, then rename it over the old one. A half-written file can never
-be read, and a comment typed while Claude is resolving another one can't be
-lost.
+nothing in memory. The server, the boards script and the `comments` command
+write a file the same way: write a temporary file, then rename it over the old
+one. A half-written file can never be read, and a comment typed while Claude is
+resolving another one can't be lost.
 
 ## Comments
 
 ### The file
 
-Each frame's comments file is a list:
+Each frame's comments file, `.comments/mockups/<board>/<frame>.comments.json`,
+is a list:
 
 ```json
 [
@@ -268,6 +275,7 @@ Each frame's comments file is a list:
     "selector": "main > section:nth-of-type(2) > button",
     "text": "Set recall",
     "note": "This should be secondary, not primary",
+    "file": ".mockups/boards/explain-it/step-card.html",
     "status": "open",
     "created": "2026-11-11T14:02:00Z"
   },
@@ -291,7 +299,11 @@ Each frame's comments file is a list:
   If that fails too, the comment shows in a "Can't find these elements" list,
   rather than disappearing.
 - A board note has `at: { "x", "y" }`, a point in canvas pixels, in place of
-  `selector` and `text`.
+  `selector` and `text`. Board notes are kept in the board's
+  `board.comments.json`.
+- `file` is the file to edit, relative to the repo's root: the frame's HTML, or
+  the board's `board.json` for a board note. Each new comment records it, so the
+  list can show it. Older comments may not have it.
 
 ### The overlay
 
@@ -314,17 +326,19 @@ app load the same overlay with a small toolbar of their own.
 
 ### How Claude handles them
 
-`mockups comments` (`scripts/comments.mjs`), run as `npm run comments:mockups`:
+The `comments` command from `@euanmsm/comments`, run as `npm run comments` or
+`npx comments`, covers every source in `.comments/`:
 
-- With no arguments, it prints every open comment grouped by board, then frame,
-  with the HTML file to edit. Each one shows the comment ID, the selector, the
-  element's text and the note.
-- `npm run comments:mockups -- resolve c_8f2k "Changed to secondary."` marks
-  that comment resolved and saves the note.
+- With no arguments, it prints every open comment grouped by source. Mockup
+  comments are grouped by board, then frame, with the HTML file to edit. Each
+  one shows the comment ID, the selector, the element's text and the note.
+- `npx comments resolve c_8f2k "Changed to secondary."` marks that comment
+  resolved and saves the note. `--source mockups` picks the source when two
+  share the ID.
 
-Claude never edits a comments file by hand. It only goes through this script,
-which keeps the file valid and avoids clashing with the server. The script works
-whether or not the server is running.
+Claude never edits a comments file by hand. It only goes through this command,
+which keeps the file valid and avoids clashing with the server. The command
+works whether or not the server is running.
 
 The `mockups` skill tells Claude the loop: list the comments, make each change,
 resolve each one with a one-line note, and ask in chat about any comment that's
@@ -334,8 +348,9 @@ unclear, leaving it open.
 
 1. **Port and command.** It runs on `MOCKUPS_PORT`, or 6008 when that is unset,
    as `npm run mockups`.
-2. **Comments are committed.** The `*.comments.json` files go into git. The
-   saved options don't.
+2. **Comments are committed.** The `*.comments.json` files in `.comments/` go
+   into git. The saved options and the list of running servers, in
+   `.comments/.local/`, don't.
 3. **Open questions live on the board.** What a design is waiting on, such as an
    API route or a decision, goes in the notes of the frame it's about.
 4. **Light and dark.** T switches theme on the canvas and every frame, and the
@@ -349,17 +364,17 @@ unclear, leaving it open.
 
 ### Files
 
-| Part     | Where                                                                                 |
-| -------- | ------------------------------------------------------------------------------------- |
-| CLI      | `bin/mockups.mjs`                                                                     |
-| Server   | `server/`, with `server/config.mjs` reading `.mockups/config.json`                    |
-| Boards   | `server/boards.mjs`, `server/board-rules.mjs`, `scripts/boards*.mjs`                  |
-| Comments | `scripts/comments.mjs`, and the store and API in `@euanmsm/comments`                  |
-| Canvas   | `client/`                                                                             |
-| Overlay  | `overlay/` in `@euanmsm/comments`                                                     |
-| Shells   | `.mockups/shells/` in the repo, one complete HTML document per kind of chrome         |
-| Channel  | `mcp/channel.mjs` and `server/sessions.mjs` in `@euanmsm/comments`, as future.md says |
-| Setup    | `server/init.mjs`, `server/skill.mjs`, `templates/`, `skill/SKILL.md`                 |
+| Part     | Where                                                                                                        |
+| -------- | ------------------------------------------------------------------------------------------------------------ |
+| CLI      | `bin/mockups.mjs`                                                                                            |
+| Server   | `server/`, with `server/config.mjs` reading `.mockups/config.json`                                           |
+| Boards   | `server/boards.mjs`, `server/board-rules.mjs`, `server/board-changes.mjs`, `scripts/boards*.mjs`             |
+| Comments | the store, the API and the `comments` command in `@euanmsm/comments`                                         |
+| Canvas   | `client/`                                                                                                    |
+| Overlay  | `overlay/` in `@euanmsm/comments`                                                                            |
+| Shells   | `.mockups/shells/` in the repo, one complete HTML document per kind of chrome                                |
+| Channel  | `mcp/channel.mjs`, `server/sessions.mjs` and `server/registry.mjs` in `@euanmsm/comments`, as future.md says |
+| Setup    | `server/init.mjs`, which runs `comments init` first, `server/skill.mjs`, `templates/`, `skill/SKILL.md`      |
 
 All code is plain JavaScript (`.mjs` on the server, `.js` in the browser), with
 no build step.
@@ -367,11 +382,18 @@ no build step.
 ### Disk
 
 `.mockups/boards/<board>/` holds `board.json`, an optional `board.css`,
-`<frame>.html`, `<frame>.comments.json`, `board.comments.json` for board notes,
-and SVG and PNG images. Board and frame ids are kebab-case and are the folder
-and file names. `board` is not a valid frame id, and a frame and a section on
-one board can't share an id. `MOCKUPS_BOARDS_DIR` points the server and scripts
-at another folder, which the tests and the render command use.
+`<frame>.html`, and SVG and PNG images. Its comments sit apart, in
+`.comments/mockups/<board>/`: `<frame>.comments.json` for each frame and
+`board.comments.json` for board notes. Deleting a frame or a board, on the
+canvas or with the script, deletes its comments too. Board and frame ids are
+kebab-case and are the folder and file names. `board` is not a valid frame id,
+and a frame and a section on one board can't share an id. `MOCKUPS_BOARDS_DIR`
+points the server and scripts at another boards folder, which the tests and the
+render command use.
+
+`.comments/.local/` holds `options.json`, the saved choices, and `servers/`, one
+file for each running server, which the channel reads. `.comments/config.json`,
+which is optional, holds each source's hint for the channel.
 
 ### board.json
 
@@ -414,7 +436,7 @@ Board ids never start with `_`, so everything else the server serves lives under
 | `/<board>`                            | the board canvas, with `?x=&y=&zoom=&frame=` for the view                                                                                                                                  |
 | `/<board>/<frame>`                    | that frame full screen                                                                                                                                                                     |
 | `/_/boards/<board>/<frame>`           | the frame's HTML in its shell, with the styles and overlay. `?fit=1` shrinks the page to its content                                                                                       |
-| `/_/boards/<board>/<file>`            | the board's `.css`, `.svg` and `.png` files, beside its frames. `board.json` and comments files are never served                                                                           |
+| `/_/boards/<board>/<file>`            | the board's `.css`, `.svg` and `.png` files, beside its frames. `board.json` is never served                                                                                               |
 | `/_/client/*`                         | files in `client/`                                                                                                                                                                         |
 | `/_/overlay/*`                        | files in `@euanmsm/comments`'s `overlay/`                                                                                                                                                  |
 | `/_/ui/*`                             | files in `@euanmsm/comments`'s `ui/`, the canvas's and overlay's own styles and fonts                                                                                                      |
@@ -440,7 +462,8 @@ address before matching it.
 Comment request bodies:
 
 - `POST`: `{ "address", "selector", "text", "note" }`, or for a board note
-  `{ "address", "at", "note" }`. Returns the new comment.
+  `{ "address", "at", "note" }`. When the body has no `file`, the server adds
+  the one the address names. Returns the new comment.
 - `PATCH`: `{ "address", "id", "note"?, "status"? }`. Setting `status` to `open`
   reopens a comment and clears `resolved` and `resolution`. Returns the comment.
 
@@ -501,12 +524,14 @@ is.
 
 ### comments-store.mjs
 
-The server, the comments script, Storybook and the web app all use this module,
-and nothing else touches comments files. It reads, adds, changes, deletes and
-resolves one address's comments, and lists every open comment by address. In the
-boards folder, `/<board>/<frame>` is stored in `<board>/<frame>.comments.json`
-and `/<board>` in `<board>/board.comments.json`. In a plain folder, as Storybook
-and the app use, an address's segments are the file's path.
+The mockups server, the `comments` command, Storybook and the web app all use
+this module from `@euanmsm/comments`, and nothing else touches comments files.
+It reads, adds, changes, deletes and resolves one address's comments, and lists
+every open comment by address. Each source has its own folder,
+`.comments/<source>/`. In `.comments/mockups/`, a boards folder,
+`/<board>/<frame>` is stored in `<board>/<frame>.comments.json` and `/<board>`
+in `<board>/board.comments.json`. In a plain folder, as `.comments/storybook/`
+and `.comments/app/` are, an address's segments are the file's path.
 
 ### component-css.mjs
 
@@ -525,11 +550,11 @@ every `*.module.css` under `componentsDir`, with Lightning CSS:
 with `/<board>` when a board's CSS or images change, and with no data when a
 shell or any components CSS file changes. It sends `board` with the board id
 when its `board.json` changes, `comments` with the address when a comments file
-changes, `options` when the saved options change, and `session` when the Claude
-sessions change. An overlay reloads on a `reload` that covers its frame, unless
-a note is being typed, in which case it reloads once the note is saved or
-closed. On `comments` for its own address, it fetches the comments again and
-redraws the pins.
+under `.comments/mockups/` changes, `options` when the saved options change, and
+`session` when the Claude sessions change. An overlay reloads on a `reload` that
+covers its frame, unless a note is being typed, in which case it reloads once
+the note is saved or closed. On `comments` for its own address, it fetches the
+comments again and redraws the pins.
 
 ### Code rules
 

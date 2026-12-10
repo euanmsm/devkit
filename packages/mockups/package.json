@@ -26,6 +26,9 @@
     "skill",
     "templates"
   ],
+  "scripts": {
+    "test": "node --test \"test/*.test.mjs\""
+  },
   "engines": {
     "node": ">=22.11"
   },

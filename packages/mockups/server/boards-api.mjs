@@ -13,20 +13,24 @@ import { listBoards, readBoardWithComments } from './boards.mjs';
  *
  * @param request - The incoming request
  * @param url - The parsed request URL
- * @param boardsDir - The boards folder
+ * @param folders - The boards folder, and the boards' comments folder, `.comments/mockups/`
  * @returns The HTTP status and the JSON body, with no body for a board delete
  */
-export async function answerBoardsApi(request, url, boardsDir) {
+export async function answerBoardsApi(
+  request,
+  url,
+  { boardsDir, commentsDir },
+) {
   const boardId = readBoardId(url.pathname);
   if (boardId === null) return { status: 404, body: { error: 'not_found' } };
   if (boardId === '') {
     if (request.method !== 'GET') return METHOD_NOT_ALLOWED;
-    return { status: 200, body: listBoards(boardsDir) };
+    return { status: 200, body: listBoards(boardsDir, commentsDir) };
   }
   const handler = BOARD_HANDLERS[request.method ?? ''];
   if (!handler) return METHOD_NOT_ALLOWED;
   try {
-    return await handler({ request, url, boardsDir, boardId });
+    return await handler({ request, url, boardsDir, commentsDir, boardId });
   } catch (error) {
     return toErrorAnswer(error);
   }
@@ -46,9 +50,9 @@ const ERROR_STATUSES = {
   invalid_change: 400,
 };
 const BOARD_HANDLERS = {
-  GET: ({ boardsDir, boardId }) => ({
+  GET: ({ boardsDir, commentsDir, boardId }) => ({
     status: 200,
-    body: readBoardWithComments(boardsDir, boardId),
+    body: readBoardWithComments(boardsDir, boardId, commentsDir),
   }),
   PATCH: applyPatch,
   DELETE: applyDelete,
@@ -83,18 +87,19 @@ async function applyPatch({ request, boardsDir, boardId }) {
 }
 
 /**
- * Deletes one item when the query names it, or else the whole board.
+ * Deletes one item when the query names it, or else the whole board, with their comments.
  *
- * @param context - The URL, boards folder and board id
+ * @param context - The URL, boards and comments folders and board id
  * @returns The saved board after an item delete, or no body after a board delete
  */
-function applyDelete({ url, boardsDir, boardId }) {
+function applyDelete({ url, boardsDir, commentsDir, boardId }) {
   const kind = url.searchParams.get('kind');
   const id = url.searchParams.get('id');
   if (kind || id) {
-    return { status: 200, body: deleteItem(boardsDir, boardId, { kind, id }) };
+    const board = deleteItem(boardsDir, boardId, { kind, id }, commentsDir);
+    return { status: 200, body: board };
   }
-  deleteBoard(boardsDir, boardId);
+  deleteBoard(boardsDir, boardId, commentsDir);
   return { status: 204 };
 }
 

@@ -12,7 +12,7 @@ export const overlay = {
   /** What the panel calls the thing being commented on, such as "frame". */
   noun: 'frame',
   /** The command the panel says Claude runs to pick up comments. */
-  listCommand: 'npm run comments:mockups',
+  listCommand: 'npm run comments',
   /** Extra fields saved with each new comment, such as the story's file. */
   commentFields: {},
   /** This address's comments, in the order they were made. */

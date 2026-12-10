@@ -1,0 +1,11 @@
+[
+  {
+    "id": "c_2ml619",
+    "file": "src/pages/SettingsPage.jsx",
+    "selector": ".field__hint",
+    "text": "Where reports are sent.",
+    "note": "Make the hint say how often reports go out",
+    "status": "open",
+    "created": "2026-12-10T14:38:10.019Z"
+  }
+]

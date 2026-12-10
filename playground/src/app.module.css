@@ -1,0 +1,18 @@
+.nav {
+  display: flex;
+  gap: var(--space-4);
+  align-items: center;
+  padding: var(--space-3) var(--space-6);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.brand {
+  margin-right: auto;
+  font-weight: 700;
+}
+
+.current {
+  font-weight: 700;
+  text-decoration: none;
+}

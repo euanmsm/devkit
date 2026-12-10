@@ -1,0 +1,10 @@
+{
+  "sources": {
+    "storybook": {
+      "hint": "The file is the story; the change usually belongs in the component or page it shows."
+    },
+    "app": {
+      "hint": "The file is the page file, and the address is its route pattern."
+    }
+  }
+}

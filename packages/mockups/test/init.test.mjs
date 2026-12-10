@@ -2,11 +2,13 @@
 // Init Tests
 // ============================================================================
 //
-// Covers `mockups init` in an empty repo, a second run that keeps everything,
-// and merging into an existing `.mcp.json` and `package.json` without touching
-// their own servers and scripts.
+// Covers `mockups init` in an empty repo, with the comments setup it runs
+// first, a second run that keeps everything, and merging into an existing
+// `.mcp.json` and `package.json` without touching their own servers and
+// scripts.
 
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import {
   existsSync,
   mkdtempSync,
@@ -16,11 +18,18 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 import { listBoardProblems } from '../server/board-rules.mjs';
 import { readBoard } from '../server/boards.mjs';
 import { renderFrame } from '../server/frame-page.mjs';
-import { initMockups, MCP_SERVER } from '../server/init.mjs';
+import { MCP_SERVER } from '@euanmsm/comments/init';
+import { initMockups } from '../server/init.mjs';
+
+/** The `mockups` command, run as a child process. */
+const MOCKUPS_BIN = fileURLToPath(
+  new URL('../bin/mockups.mjs', import.meta.url),
+);
 
 let repo = '';
 
@@ -30,35 +39,47 @@ beforeEach(() => {
 
 afterEach(() => rmSync(repo, { recursive: true }));
 
+describe('mockups init', () => {
+  it('fails with a short message when .mcp.json is not valid JSON', () => {
+    writeFileSync(join(repo, '.mcp.json'), '{ "mcpServers": ');
+    const result = spawnSync(process.execPath, [MOCKUPS_BIN, 'init'], {
+      cwd: repo,
+      encoding: 'utf8',
+    });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /\.mcp\.json is not valid JSON/);
+    assert.doesNotMatch(result.stderr, /\bat \S+:\d+:\d+/);
+  });
+});
+
 describe('initMockups', () => {
   it('writes every starter file in an empty repo', async () => {
     writeFileSync(join(repo, 'package.json'), `{ "name": "acme" }\n`);
     assert.deepEqual(await initMockups(repo), [
+      { path: '.comments/config.json', outcome: 'wrote' },
+      { path: '.comments/.gitignore', outcome: 'wrote' },
+      { path: '.comments/.local', outcome: 'wrote' },
+      { path: 'package.json', outcome: 'updated' },
+      { path: '.mcp.json', outcome: 'wrote' },
       { path: '.mockups/config.json', outcome: 'wrote' },
-      { path: '.mockups/.gitignore', outcome: 'wrote' },
       { path: '.mockups/shells/none.html', outcome: 'wrote' },
       { path: '.mockups/boards/example', outcome: 'wrote' },
-      { path: '.mcp.json', outcome: 'wrote' },
-      { path: 'package.json', outcome: 'updated' },
       { path: '.claude/skills/mockups/SKILL.md', outcome: 'wrote' },
     ]);
     assert.deepEqual(readJson('.mockups/config.json'), {
       name: basename(repo),
       stylesheets: [],
     });
-    assert.equal(read('.mockups/.gitignore'), '.local/\n');
+    assert.equal(existsSync(join(repo, '.mockups/.gitignore')), false);
+    assert.equal(existsSync(join(repo, '.mockups/.local')), false);
     assert.ok(read('.mockups/shells/none.html').includes('<!-- content -->'));
     assert.deepEqual(readJson('.mcp.json'), {
-      mcpServers: { mockups: MCP_SERVER },
-    });
-    assert.deepEqual(MCP_SERVER, {
-      command: 'npx',
-      args: ['--no-install', 'mockups', 'channel', 'mockups=MOCKUPS_PORT'],
+      mcpServers: { comments: MCP_SERVER },
     });
     assert.deepEqual(readJson('package.json').scripts, {
+      comments: 'comments',
       mockups: 'mockups dev',
       boards: 'mockups boards',
-      'comments:mockups': 'mockups comments',
     });
     assert.ok(read('.claude/skills/mockups/SKILL.md').includes('# Mockups'));
   });
@@ -89,7 +110,7 @@ describe('initMockups', () => {
     const results = await initMockups(repo);
     assert.deepEqual(
       results.map((result) => result.outcome),
-      ['kept', 'kept', 'kept', 'kept', 'kept', 'kept', 'kept'],
+      Array(9).fill('kept'),
     );
     assert.equal(read('.mockups/config.json'), `{ "name": "mine" }`);
   });
@@ -102,13 +123,13 @@ describe('initMockups', () => {
     const results = await initMockups(repo);
     assert.deepEqual(results[4], { path: '.mcp.json', outcome: 'updated' });
     assert.deepEqual(readJson('.mcp.json'), {
-      mcpServers: { other: { command: 'other' }, mockups: MCP_SERVER },
+      mcpServers: { other: { command: 'other' }, comments: MCP_SERVER },
       x: 1,
     });
   });
 
-  it('leaves an existing mockups server alone', async () => {
-    const mine = { mcpServers: { mockups: { command: 'mine' } } };
+  it('leaves an existing comments server alone', async () => {
+    const mine = { mcpServers: { comments: { command: 'mine' } } };
     writeFileSync(join(repo, '.mcp.json'), JSON.stringify(mine));
     const results = await initMockups(repo);
     assert.deepEqual(results[4], { path: '.mcp.json', outcome: 'kept' });
@@ -131,15 +152,18 @@ describe('initMockups', () => {
     assert.deepEqual(pkg.scripts, {
       boards: 'my-boards',
       test: 'node --test',
+      comments: 'comments',
       mockups: 'mockups dev',
-      'comments:mockups': 'mockups comments',
     });
     assert.ok(read('package.json').includes('\n\t"scripts"'));
   });
 
   it('skips package.json when the repo has none', async () => {
     const results = await initMockups(repo);
-    assert.deepEqual(results[5], { path: 'package.json', outcome: 'skipped' });
+    assert.deepEqual(
+      results.filter((result) => result.path === 'package.json'),
+      [{ path: 'package.json', outcome: 'skipped' }],
+    );
     assert.equal(existsSync(join(repo, 'package.json')), false);
   });
 });

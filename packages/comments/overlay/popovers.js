@@ -5,6 +5,7 @@
 // The one popover open at a time, the note box or a thread, kept beside its
 // element, and the close that clears it along with the panel and picker lists.
 
+import { barInsets } from './bar-place.js';
 import { overlay } from './shared.js';
 
 /**
@@ -76,7 +77,8 @@ export function coverRect(el, rect) {
 let anchor = null;
 
 /**
- * Places a popover under a rectangle's right edge, where its pin sits, or above it near the bottom.
+ * Places a popover under a rectangle's right edge, where its pin sits, or above it near the bottom,
+ * keeping clear of the bar on whichever edge it is.
  *
  * @param pop - The popover
  * @param rect - The rectangle it belongs to
@@ -84,12 +86,13 @@ let anchor = null;
 function placeBeside(pop, rect) {
   const height = pop.offsetHeight;
   const width = pop.offsetWidth;
-  const below = rect.bottom + 10 + height < window.innerHeight - 70;
+  const clear = barInsets();
+  const below = rect.bottom + 10 + height < window.innerHeight - clear.bottom;
   const left = Math.min(
-    Math.max(rect.right - width, 8),
-    window.innerWidth - width - 8,
+    Math.max(rect.right - width, clear.left),
+    window.innerWidth - width - clear.right,
   );
   const top = below ? rect.bottom + 10 : rect.top - height - 10;
   pop.style.left = `${left}px`;
-  pop.style.top = `${Math.min(Math.max(top, 8), window.innerHeight - height - 70)}px`;
+  pop.style.top = `${Math.min(Math.max(top, clear.top), window.innerHeight - height - clear.bottom)}px`;
 }

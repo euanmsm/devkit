@@ -71,6 +71,9 @@ export function showFullScreenCount(open) {
     count.textContent = String(open);
     count.hidden = !open;
   }
+  fullHeader()
+    .querySelector('[data-act="comment"]')
+    .setAttribute('aria-label', open ? `Comment, ${open} open` : 'Comment');
 }
 
 /**

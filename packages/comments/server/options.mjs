@@ -16,13 +16,16 @@ export const DEFAULT_OPTIONS = {
   theme: 'system',
   toolbarSide: 'bottom',
   overlayBarSide: 'bottom',
+  overlayBarMinimised: false,
+  overlayDotCorner: 'bottom-right',
 };
 
 /** The values allowed for each option limited to a list. */
 export const OPTION_CHOICES = {
   theme: ['system', 'light', 'dark'],
   toolbarSide: ['bottom', 'right', 'top', 'left'],
-  overlayBarSide: ['bottom', 'top'],
+  overlayBarSide: ['bottom', 'left', 'top', 'right'],
+  overlayDotCorner: ['bottom-right', 'bottom-left', 'top-left', 'top-right'],
 };
 
 /**

@@ -1,0 +1,22 @@
+[
+  {
+    "id": "c_59zf4w",
+    "file": "src/pages/HomePage.jsx",
+    "selector": ".card__root > h2",
+    "text": "Year 9 Maths",
+    "note": "Show each class’s subject colour beside its name",
+    "status": "open",
+    "created": "2026-12-10T14:38:10.012Z"
+  },
+  {
+    "id": "c_m5luzq",
+    "file": "src/pages/HomePage.jsx",
+    "selector": ".page__heading__47acf",
+    "text": "Your classes",
+    "note": "Say how many classes there are in the heading",
+    "status": "resolved",
+    "created": "2026-12-10T14:38:10.016Z",
+    "resolved": "2026-12-10T14:38:13.447Z",
+    "resolution": "Added the count to the heading"
+  }
+]

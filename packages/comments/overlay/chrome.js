@@ -2,8 +2,9 @@
 // Overlay Chrome
 // ============================================================================
 //
-// Tells the chrome around the overlay what changed: the embedded bar's count
-// and + Comment button, or the board canvas when the overlay runs in a frame.
+// Tells the chrome around the overlay what changed: the embedded bar's count,
+// its minimised dot and + Comment button, or the board canvas when the
+// overlay runs in a frame.
 
 import { overlay } from './shared.js';
 
@@ -12,8 +13,14 @@ import { overlay } from './shared.js';
  */
 export function showOpenCount() {
   const open = countOpen();
-  const count = overlay.root?.querySelector('.mk-count');
-  if (count) count.textContent = String(open);
+  overlay.root?.querySelectorAll('.mk-count').forEach((count) => {
+    count.textContent = String(open);
+  });
+  const dot = overlay.root?.querySelector('.mk-mini');
+  if (dot) {
+    dot.querySelector('.mk-count').hidden = !open;
+    dot.setAttribute('aria-label', miniLabel(open));
+  }
   tellCanvas({ type: 'comments', open });
 }
 
@@ -36,6 +43,16 @@ export function showCommentMode(on) {
  */
 export function countOpen() {
   return overlay.comments.filter((c) => c.status === 'open').length;
+}
+
+/**
+ * Names the bar's minimised dot for screen readers, with the open count.
+ *
+ * @param open - The number of open comments
+ * @returns The dot's label
+ */
+export function miniLabel(open) {
+  return `Show the comment bar, ${open} open`;
 }
 
 /**

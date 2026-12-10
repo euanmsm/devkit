@@ -12,7 +12,7 @@ import { COMMANDS } from './boards-commands.mjs';
  * Runs one boards command.
  *
  * @param words - The command-line words after `npm run boards --`
- * @param context - The boards and shells folders, the renderer, and `log` and `error` for output
+ * @param context - The boards, comments and shells folders, the renderer, and `log` and `error` for output
  * @returns The exit code
  */
 export async function runBoardsCli(words, context) {

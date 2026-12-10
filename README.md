@@ -36,9 +36,11 @@ copy:
 cp node_modules/@euanmsm/terse/terse.example.json terse.config.json
 ```
 
-The exception is `@euanmsm/mockups`, which keeps its settings in
-`.mockups/config.json` beside the mockups and comments it manages, and writes
-that file with `npx mockups init`.
+The exceptions are `@euanmsm/mockups`, which keeps its settings in
+`.mockups/config.json` beside the boards it manages, and `@euanmsm/comments`,
+which keeps every comment, from mockups, Storybook or an app, in a `.comments/`
+folder with its own optional `config.json`. `npx mockups init` writes both
+folders, and `npx comments init` writes `.comments/` alone.
 
 Every package works without that file — it falls back to sensible defaults, or
 in the case of the allowlist, to doing nothing at all. The config is how you

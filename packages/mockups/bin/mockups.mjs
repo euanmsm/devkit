@@ -3,14 +3,10 @@
 // Mockups CLI
 // ============================================================================
 //
-// One command for everything mockups: `dev` starts the server, `boards` and
-// `comments` run the boards and comments CLIs, `init` sets a repo up, `skill`
-// refreshes the Claude Code skill, and `channel` runs the comments package's
-// MCP channel server.
-
-import { createRequire } from 'node:module';
-import { dirname, join } from 'node:path';
-import { pathToFileURL } from 'node:url';
+// One command for everything mockups: `dev` starts the server, `boards` runs
+// the boards CLI, `init` sets a repo up, and `skill` refreshes the Claude Code
+// skill. Comments are listed, resolved and sent to Claude by the comments
+// package's own `comments` command.
 
 const [command, ...rest] = process.argv.slice(2);
 
@@ -20,14 +16,12 @@ const USAGE = `Usage: mockups <command>
       Start the mockups server on MOCKUPS_PORT, or 6008
   boards <command> …
       Make, change, print and render boards. Run mockups boards --help
-  comments [resolve <id> "<what changed>"]
-      List the open mockup comments, or resolve one
   init
-      Set this repo up: .mockups/, .mcp.json, the npm scripts and the skill
+      Set this repo up: .comments/, .mockups/, .mcp.json, the npm scripts and the skill
   skill
       Write or refresh the Claude Code skill in .claude/skills/mockups/
-  channel [source=PORT_VARIABLE …]
-      Run the MCP channel server that sends comments to a Claude session`;
+
+List and resolve comments with the comments command: npx comments --help`;
 
 switch (command) {
   case 'dev':
@@ -38,17 +32,11 @@ switch (command) {
       await import('../scripts/boards.mjs')
     ).runBoards(rest);
     break;
-  case 'comments':
-    (await import('../scripts/comments.mjs')).runComments(rest);
-    break;
   case 'init':
     await (await import('../server/init.mjs')).runInit(process.cwd());
     break;
   case 'skill':
     await runSkill();
-    break;
-  case 'channel':
-    await runChannel(rest);
     break;
   case undefined:
   case '--help':
@@ -64,7 +52,8 @@ switch (command) {
 }
 
 /**
- * Loads the repo's `.env`, then starts the server for its `.mockups/` folder.
+ * Loads the repo's `.env`, then starts the server for its `.mockups/` folder,
+ * unlisted in the comments registry when a render starts it.
  */
 async function runDev() {
   const { loadRepoEnv } = await import('@euanmsm/comments/server');
@@ -80,7 +69,7 @@ async function runDev() {
   } else if (skill.outcome !== 'current') {
     console.log(describeSkillSync(skill));
   }
-  startMockupsServer(mockups);
+  startMockupsServer(mockups, { register: !process.env.MOCKUPS_UNLISTED });
 }
 
 /**
@@ -95,17 +84,4 @@ async function runSkill() {
   } else {
     console.log(describeSkillSync(skill));
   }
-}
-
-/**
- * Runs the comments package's channel server in this process, with the sources given.
- *
- * @param sources - The `name=PORT_VARIABLE` arguments
- */
-async function runChannel(sources) {
-  const require = createRequire(import.meta.url);
-  const packageDir = dirname(require.resolve('@euanmsm/comments/package.json'));
-  const channel = join(packageDir, 'mcp/channel.mjs');
-  process.argv = [process.argv[0], channel, ...sources];
-  await import(pathToFileURL(channel).href);
 }

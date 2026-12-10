@@ -19,6 +19,7 @@ export async function runBoards(args) {
   const mockups = loadMockups();
   return runBoardsCli(args, {
     boardsDir: mockups.boardsDir,
+    commentsDir: mockups.commentsDir,
     shellsDir: mockups.shellsDir,
     render: (target) => renderBoard({ ...target, repoDir: mockups.repoDir }),
     log: (text) => console.log(text),

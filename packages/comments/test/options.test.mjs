@@ -3,10 +3,11 @@
 // ============================================================================
 //
 // Covers the saved options API: defaults, saving each choice, ignoring values
-// outside an option's choices, and pinning a page to the saved theme.
+// outside an option's choices, reading files saved before newer options, and
+// pinning a page to the saved theme.
 
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
@@ -34,6 +35,8 @@ describe('answerOptionsApi', () => {
       theme: 'system',
       toolbarSide: 'bottom',
       overlayBarSide: 'bottom',
+      overlayBarMinimised: false,
+      overlayDotCorner: 'bottom-right',
     });
   });
 
@@ -41,7 +44,9 @@ describe('answerOptionsApi', () => {
     const changes = {
       theme: 'dark',
       toolbarSide: 'left',
-      overlayBarSide: 'top',
+      overlayBarSide: 'right',
+      overlayBarMinimised: true,
+      overlayDotCorner: 'top-left',
     };
     await call('PATCH', changes);
     assert.deepEqual((await call('GET')).body, {
@@ -50,11 +55,31 @@ describe('answerOptionsApi', () => {
     });
   });
 
+  it('takes every side for the bar, the old top and bottom included', async () => {
+    for (const side of ['top', 'bottom', 'left', 'right']) {
+      const reply = await call('PATCH', { overlayBarSide: side });
+      assert.equal(reply.body.overlayBarSide, side);
+    }
+  });
+
+  it('reads a file saved before the bar could minimise as the defaults', async () => {
+    writeFileSync(
+      join(dir, 'options.json'),
+      JSON.stringify({ overlayBarSide: 'top', theme: 'dark' }),
+    );
+    const { body } = await call('GET');
+    assert.equal(body.overlayBarSide, 'top');
+    assert.equal(body.overlayBarMinimised, false);
+    assert.equal(body.overlayDotCorner, 'bottom-right');
+  });
+
   it('ignores unknown keys and values outside the choices', async () => {
     const reply = await call('PATCH', {
       theme: 'sepia',
       toolbarSide: 'middle',
-      overlayBarSide: 'left',
+      overlayBarSide: 'middle',
+      overlayBarMinimised: 'yes',
+      overlayDotCorner: 'centre',
       showResolved: 'no',
       other: 1,
     });

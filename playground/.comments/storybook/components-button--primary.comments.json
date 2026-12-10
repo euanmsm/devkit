@@ -1,0 +1,22 @@
+[
+  {
+    "id": "c_rlqbvo",
+    "file": "src/components/Button.stories.jsx",
+    "selector": ".button__primary",
+    "text": "Save changes",
+    "note": "Give the primary button a focus ring",
+    "status": "open",
+    "created": "2026-12-10T14:38:10.022Z"
+  },
+  {
+    "id": "c_07sbjk",
+    "file": "src/components/Button.stories.jsx",
+    "selector": ".button__primary",
+    "text": "Save changes",
+    "note": "Round the corners a little more",
+    "status": "resolved",
+    "created": "2026-12-10T14:38:10.024Z",
+    "resolved": "2026-12-10T14:38:13.561Z",
+    "resolution": "Raised the radius token to 8px"
+  }
+]

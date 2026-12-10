@@ -10,11 +10,13 @@
     "directory": "packages/comments"
   },
   "bin": {
-    "comments-channel": "mcp/channel.mjs"
+    "comments": "bin/comments.mjs"
   },
   "exports": {
     "./vite": "./server/comments-plugin.mjs",
-    "./cli": "./scripts/comments-cli.mjs",
+    "./app": "./app/app.js",
+    "./storybook": "./storybook/preset.mjs",
+    "./init": "./server/init.mjs",
     "./class-names": "./server/class-names.mjs",
     "./server": "./server/index.mjs",
     "./overlay/*": "./overlay/*",
@@ -23,12 +25,18 @@
     "./package.json": "./package.json"
   },
   "files": [
+    "app",
+    "bin",
     "mcp",
     "overlay",
     "scripts",
     "server",
+    "storybook",
     "ui"
   ],
+  "scripts": {
+    "test": "node --test \"test/*.test.mjs\""
+  },
   "engines": {
     "node": ">=22.11"
   },

@@ -2,9 +2,11 @@
 @import '../ui/tokens.css';
 
 /* The comment overlay's look. Every rule sits under #mk-root, the one element
-   holding the overlay's DOM, in a purple accent apart from the app's colours. */
+   holding the overlay's DOM, in a blue accent, the design system's sky blue
+   darkened so white text on it reads, apart from the app's colours. */
 #mk-root {
-  --mk-accent: oklch(0.6 0.2 300);
+  --mk-accent: var(--mk-comment);
+  --mk-accent-text: var(--mk-comment-text);
   --mk-accent-soft: color-mix(in srgb, var(--mk-accent) 14%, transparent);
   font-family: var(--mk-font-sans);
   font-size: var(--mk-text-ui);
@@ -22,7 +24,8 @@
   display: none !important;
 }
 
-/* The floating toolbar. */
+/* The floating toolbar, centred on the edge html[data-mk-bar] names: the
+   bottom by default, or the top, left or right. */
 #mk-root .mk-toolbar {
   position: fixed;
   bottom: var(--mk-space-4);
@@ -39,10 +42,115 @@
     0 0 0 1px rgb(255 255 255 / 0.1),
     0 8px 30px rgb(0 0 0 / 0.25);
   transform: translateX(-50%);
+  touch-action: none;
+  user-select: none;
 }
 html[data-mk-bar='top'] #mk-root .mk-toolbar {
   top: var(--mk-space-4);
   bottom: auto;
+}
+html:is([data-mk-bar='left'], [data-mk-bar='right']) #mk-root .mk-toolbar {
+  top: 50%;
+  bottom: auto;
+  flex-direction: column;
+  transform: translateY(-50%);
+}
+html[data-mk-bar='left'] #mk-root .mk-toolbar {
+  left: var(--mk-space-4);
+}
+html[data-mk-bar='right'] #mk-root .mk-toolbar {
+  right: var(--mk-space-4);
+  left: auto;
+}
+html[data-mk-mini] #mk-root .mk-toolbar {
+  display: none;
+}
+/* While dragged it follows the pointer, placed by its inline left and top. */
+#mk-root [data-mk-dragging] {
+  right: auto !important;
+  bottom: auto !important;
+  transform: none !important;
+  cursor: grabbing !important;
+}
+#mk-root [data-mk-dragging] * {
+  cursor: grabbing !important;
+}
+#mk-root .mk-grip {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 30px;
+  color: #6e6e74;
+  cursor: grab;
+}
+#mk-root .mk-svg {
+  flex: none;
+}
+/* Across the bottom or top, the buttons show their labels, not their icons. */
+#mk-root
+  .mk-toolbar
+  :is([data-act='panel'], .mk-session, .mk-comment-btn)
+  > .mk-svg {
+  display: none;
+}
+/* Down the left or right edge, the buttons stack as icons, their labels kept
+   for screen readers, with the count as a badge and separators across. */
+html:is([data-mk-bar='left'], [data-mk-bar='right']) #mk-root .mk-grip {
+  width: 30px;
+  height: 16px;
+  rotate: 90deg;
+}
+html:is([data-mk-bar='left'], [data-mk-bar='right'])
+  #mk-root
+  .mk-toolbar
+  :is(button, a) {
+  position: relative;
+  justify-content: center;
+  width: 30px;
+  max-width: none;
+  padding: 0;
+}
+html:is([data-mk-bar='left'], [data-mk-bar='right'])
+  #mk-root
+  .mk-toolbar
+  :is(button, a)
+  > .mk-svg {
+  display: block;
+}
+html:is([data-mk-bar='left'], [data-mk-bar='right'])
+  #mk-root
+  .mk-toolbar
+  .mk-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+html:is([data-mk-bar='left'], [data-mk-bar='right']) #mk-root .mk-toolbar kbd {
+  display: none;
+}
+html:is([data-mk-bar='left'], [data-mk-bar='right'])
+  #mk-root
+  .mk-toolbar
+  .mk-count {
+  position: absolute;
+  top: -3px;
+  right: -5px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  font-size: 10px;
+  box-shadow: 0 0 0 2px #0b0b0c;
+}
+html:is([data-mk-bar='left'], [data-mk-bar='right'])
+  #mk-root
+  .mk-toolbar
+  .mk-sep {
+  width: 18px;
+  height: 1px;
+  margin: 4px 0;
 }
 #mk-root .mk-toolbar button,
 #mk-root .mk-toolbar a {
@@ -66,6 +174,11 @@ html[data-mk-bar='top'] #mk-root .mk-toolbar {
 #mk-root .mk-toolbar a:hover {
   background: #2a2a2e;
 }
+#mk-root .mk-toolbar button:focus-visible,
+#mk-root .mk-mini:focus-visible {
+  outline: 2px solid var(--mk-primary);
+  outline-offset: 2px;
+}
 #mk-root .mk-toolbar .mk-icon {
   justify-content: center;
   width: 30px;
@@ -77,7 +190,8 @@ html[data-mk-bar='top'] #mk-root .mk-toolbar {
   margin: 0 4px;
   background: #4a4a4f;
 }
-/* The menu a toolbar button opens, above the toolbar. */
+/* The menu a toolbar button opens, on the side of the bar away from its edge,
+   placed by bar-place.js. */
 #mk-root .mk-menu {
   position: fixed;
   z-index: 2147483001;
@@ -138,7 +252,7 @@ html[data-mk-bar='top'] #mk-root .mk-toolbar {
 #mk-root .mk-session-menu {
   max-width: 360px;
 }
-#mk-root .mk-session-menu button {
+#mk-root .mk-menu button {
   display: flex;
   align-items: center;
   margin: 0;
@@ -152,15 +266,26 @@ html[data-mk-bar='top'] #mk-root .mk-toolbar {
   text-align: left;
   cursor: pointer;
 }
-#mk-root .mk-session-menu button span {
+#mk-root .mk-menu button span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-#mk-root .mk-session-menu button:hover {
+#mk-root .mk-menu button:hover {
   background: #2a2a2e;
 }
-#mk-root .mk-session-menu p {
+#mk-root .mk-menu button[aria-checked='true'] {
+  background: var(--mk-accent);
+  color: white;
+}
+#mk-root .mk-side-menu {
+  min-width: 150px;
+}
+#mk-root .mk-side-menu button {
+  font-family: var(--mk-font-sans);
+  font-size: var(--mk-text-ui);
+}
+#mk-root .mk-menu p {
   margin: 0;
   padding: 8px 10px;
   color: #8a8a90;
@@ -201,6 +326,55 @@ html[data-mk-bar='top'] #mk-root .mk-toolbar {
   color: #8a8a90;
   font-family: var(--mk-font-sans);
   font-size: 11px;
+}
+
+/* The minimised bar: a round dot in the corner html[data-mk-corner] names,
+   with the open count, that brings the bar back when clicked. */
+#mk-root .mk-mini {
+  position: fixed;
+  right: var(--mk-space-4);
+  bottom: var(--mk-space-4);
+  z-index: 2147483000;
+  display: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #0b0b0c;
+  color: #ededef;
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.1),
+    0 8px 30px rgb(0 0 0 / 0.25);
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+}
+html[data-mk-mini] #mk-root .mk-mini {
+  display: grid;
+}
+#mk-root .mk-mini:hover {
+  background: #2a2a2e;
+}
+#mk-root .mk-mini .mk-svg {
+  width: 20px;
+  height: 20px;
+}
+#mk-root .mk-mini .mk-count {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  box-shadow: 0 0 0 2px #0b0b0c;
+}
+html[data-mk-corner^='top'] #mk-root .mk-mini {
+  top: var(--mk-space-4);
+  bottom: auto;
+}
+html[data-mk-corner$='left'] #mk-root .mk-mini {
+  right: auto;
+  left: var(--mk-space-4);
 }
 
 /* Pick mode. */
@@ -388,7 +562,7 @@ html[data-mk-frame] #mk-root .mk-banner {
 }
 #mk-root .mk-badge.open {
   background: var(--mk-accent-soft);
-  color: var(--mk-accent);
+  color: var(--mk-accent-text);
 }
 #mk-root .mk-badge.resolved {
   background: var(--mk-success-bg);
@@ -437,6 +611,17 @@ html[data-mk-frame] #mk-root .mk-banner {
 html[data-mk-bar='top'] #mk-root .mk-panel {
   top: 64px;
   bottom: var(--mk-space-2);
+}
+/* Beside a bar on the left or right, the panel opens next to it. */
+html:is([data-mk-bar='left'], [data-mk-bar='right']) #mk-root .mk-panel {
+  bottom: var(--mk-space-2);
+}
+html[data-mk-bar='left'] #mk-root .mk-panel {
+  right: auto;
+  left: 64px;
+}
+html[data-mk-bar='right'] #mk-root .mk-panel {
+  right: 64px;
 }
 #mk-root .mk-panel-head {
   display: flex;
@@ -541,4 +726,15 @@ html[data-mk-bar='top'] #mk-root .mk-panel {
   color: var(--mk-ink);
   font-family: var(--mk-font-mono);
   font-size: 12px;
+}
+
+/* The move button's icon shows the bar on its current side. */
+html[data-mk-bar='top'] #mk-root [data-act='side'] .mk-svg {
+  rotate: 180deg;
+}
+html[data-mk-bar='left'] #mk-root [data-act='side'] .mk-svg {
+  rotate: 90deg;
+}
+html[data-mk-bar='right'] #mk-root [data-act='side'] .mk-svg {
+  rotate: -90deg;
 }

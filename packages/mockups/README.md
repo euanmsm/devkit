@@ -2,8 +2,8 @@
 
 Designs drawn before they're built, as plain HTML files that use your repo's
 real styles, laid out on boards you pan and zoom like a Figma file. Comments
-left in the browser are saved beside each frame, and Claude Code picks them up
-when asked, or the moment you save them.
+left in the browser are saved in your repo's `.comments/` folder, and Claude
+Code picks them up when asked, or the moment you save them.
 
 ## Installing
 
@@ -13,19 +13,25 @@ npx --no-install mockups init
 ```
 
 It needs Node 22.11 or later. It installs `@euanmsm/comments`, which draws the
-comment bar and sends comments to Claude, along with it.
+comment bar, lists and resolves comments, and sends them to Claude, along with
+it.
 
-`init` sets the repo up, never overwriting a file that exists, and prints what
-it wrote and what it kept:
+`init` sets up the folder it runs in, never overwriting a file that exists, and
+prints what it wrote and what it kept. It runs `comments init` there first,
+which makes:
+
+- `.comments/config.json` and `.comments/.gitignore`, which keeps each person's
+  own choices in `.comments/.local/` out of git
+- the `comments` server in `.mcp.json`, merged in beside any servers you have
+- the `comments` script in `package.json`
+
+Then it makes:
 
 - `.mockups/config.json`, the settings, with no stylesheets yet
-- `.mockups/.gitignore`, which keeps each person's own choices in `.local/` out
-  of git
 - `.mockups/shells/none.html`, the empty shell
 - `.mockups/boards/example/`, a small board to look at, copy, then delete
-- the `mockups` server in `.mcp.json`, merged in beside any servers you have
-- the `mockups`, `boards` and `comments:mockups` scripts in `package.json`, each
-  only when you don't have one by that name
+- the `mockups` and `boards` scripts in `package.json`, each only when you don't
+  have one by that name
 - the Claude Code skill in `.claude/skills/mockups/SKILL.md`
 
 The [setup guide](docs/setup.md) takes you through every step after that,
@@ -39,7 +45,9 @@ board as a card with a live, scaled-down view of it. Open one to get its canvas.
 ## Config
 
 Everything is found from the nearest `.mockups/config.json` at or above the
-folder you run in:
+folder you run in. The comments go in the `.comments/` that `comments` finds
+from the folder holding `.mockups/`: the nearest with a `.comments/config.json`,
+else the repo's root, so `npm run comments` run there lists them.
 
 ```json
 {
@@ -93,9 +101,10 @@ The board lays itself out: sections stack top to bottom in their order, and each
 section's frames line up in a row. Nothing is dragged into place.
 
 Each board is a folder under `.mockups/boards/`. Its `board.json` holds
-everything but the frames' HTML, each frame is an HTML file named after its id,
-and each frame's comments sit beside it. The board's own styles, icons and
-images live in the same folder, so every frame on the board shares them.
+everything but the frames' HTML, and each frame is an HTML file named after its
+id. The board's own styles, icons and images live in the same folder, so every
+frame on the board shares them. The board's comments live apart, in
+`.comments/mockups/<board>/`.
 
 Boards, sections and frames are made and changed with
 `npm run boards -- <command>`, never by editing `board.json` by hand. Run
@@ -155,9 +164,10 @@ end names the selected frame or section, with Open and Delete, and shows the
 hint while comment mode is on. Full screen swaps it for a header of its own.
 
 The theme, the toolbar's side and whether resolved comments show are saved in
-the gitignored `.mockups/.local/options.json`, so every board, tab and reload
-keeps them. The address keeps the board, the view and the selected or
-full-screen frame, so a link or a reload opens the same view.
+the gitignored `.comments/.local/options.json`, shared with the comment bar on
+Storybook and your app, so every board, tab and reload keeps them. The address
+keeps the board, the view and the selected or full-screen frame, so a link or a
+reload opens the same view.
 
 The canvas brings its own look, from `@euanmsm/comments`: its own fonts and
 design tokens, so it looks the same in every repo. Only the frames use your
@@ -199,17 +209,26 @@ component stylesheet changes.
 
 Press C, or the Comment button, then click an element in a frame to pin a note
 to it, or click empty canvas to leave a note on the board. Comments belong to
-one frame and never show on another. To act on them, say "pick up the mockup
-comments", and Claude follows the skill. Comments are only ever changed through
-`npm run comments:mockups`, never by editing a comments file by hand:
+one frame and never show on another.
+
+A frame's comments are saved as
+`.comments/mockups/<board>/<frame>.comments.json`, and the board's own notes as
+`.comments/mockups/<board>/board.comments.json`. Deleting a frame or a board, on
+the canvas or with `npm run boards`, deletes its comments with it.
+
+To act on them, say "pick up the mockup comments", and Claude follows the skill.
+Comments are only ever changed in the browser or with the `comments` command
+from `@euanmsm/comments`, never by editing a comments file by hand:
 
 ```sh
-npm run comments:mockups                                  # list every open comment
-npm run comments:mockups -- resolve c_1a2b3c "Made it wider"  # resolve one
+npm run comments                                   # list every open comment
+npx comments resolve c_1a2b3c "Made it wider"      # resolve one
 ```
 
 A Claude Code session can also receive each new comment as you save it, through
-the `mockups` MCP server `init` adds to `.mcp.json`. The
+the `comments` MCP server `init` adds to `.mcp.json`. The running mockups server
+lists itself in `.comments/.local/servers/`, so the channel finds it without a
+port. The
 [setup guide](docs/setup.md#8-send-comments-straight-to-a-claude-session)
 explains the shell function that turns it on, and connecting a session.
 
@@ -234,14 +253,14 @@ warns at each start.
 ```
 mockups dev                      start the server
 mockups boards <command> …       make, change, print and render boards
-mockups comments [resolve …]     list the open comments, or resolve one
 mockups init                     set the repo up
 mockups skill                    write or refresh the Claude Code skill
-mockups channel [name=PORT_VAR …]  run the MCP channel server
 ```
 
 The npm scripts `init` adds are the usual way in: `npm run mockups`,
-`npm run boards -- <command>` and `npm run comments:mockups`.
+`npm run boards -- <command>` and `npm run comments`. Comments are listed and
+resolved by the `comments` command, and the channel is `comments channel`; see
+[the comments package's README](../comments/README.md).
 
 ## How it's built
 

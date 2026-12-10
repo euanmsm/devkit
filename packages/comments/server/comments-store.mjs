@@ -17,12 +17,12 @@ import {
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 
 /**
- * The boards folder, where `/<board>/<frame>` and `/<board>` name a frame's and a board's comments.
+ * A boards folder, where `/<board>/<frame>` and `/<board>` name a frame's and a board's comments.
  *
- * @param dir - The folder, when not `MOCKUPS_BOARDS_DIR`
+ * @param dir - The folder
  * @returns The folder and its layout
  */
-export function boardsFolder(dir = defaultBoardsDir()) {
+export function boardsFolder(dir) {
   return { dir: resolve(dir), layout: 'boards' };
 }
 
@@ -40,10 +40,10 @@ export function plainFolder(dir) {
  * Reads one address's comments.
  *
  * @param address - The address, such as `/explain-it/step-card`
- * @param folder - The comments folder, when not the boards folder
+ * @param folder - The comments folder
  * @returns The address's comments, or an empty list when it has no file
  */
-export function readComments(address, folder = boardsFolder()) {
+export function readComments(address, folder) {
   const file = commentsFileOf(address, folder);
   if (!existsSync(file)) return [];
   return JSON.parse(readFileSync(file, 'utf8'));
@@ -54,13 +54,13 @@ export function readComments(address, folder = boardsFolder()) {
  *
  * @param address - The address
  * @param fields - The note with the element's selector and text, or with the point `at`, and the source file when known
- * @param folder - The comments folder, when not the boards folder
+ * @param folder - The comments folder
  * @returns The new comment
  */
 export function addComment(
   address,
   { selector, text, at, note, file },
-  folder = boardsFolder(),
+  folder,
 ) {
   const comment = {
     id: newCommentId(),
@@ -81,11 +81,11 @@ export function addComment(
  * @param address - The address
  * @param id - The comment's id
  * @param changes - The new `note`, `status`, or both
- * @param folder - The comments folder, when not the boards folder
+ * @param folder - The comments folder
  * @returns The changed comment
  * @throws When the address has no comment with that id
  */
-export function updateComment(address, id, changes, folder = boardsFolder()) {
+export function updateComment(address, id, changes, folder) {
   const comments = readComments(address, folder);
   const comment = applyChanges(findComment(comments, address, id), changes);
   writeComments(
@@ -101,10 +101,10 @@ export function updateComment(address, id, changes, folder = boardsFolder()) {
  *
  * @param address - The address
  * @param id - The comment's id
- * @param folder - The comments folder, when not the boards folder
+ * @param folder - The comments folder
  * @throws When the address has no comment with that id
  */
-export function deleteComment(address, id, folder = boardsFolder()) {
+export function deleteComment(address, id, folder) {
   const comments = readComments(address, folder);
   findComment(comments, address, id);
   writeComments(
@@ -120,16 +120,11 @@ export function deleteComment(address, id, folder = boardsFolder()) {
  * @param address - The address
  * @param id - The comment's id
  * @param resolution - What changed, in one line
- * @param folder - The comments folder, when not the boards folder
+ * @param folder - The comments folder
  * @returns The resolved comment
  * @throws When the address has no comment with that id
  */
-export function resolveComment(
-  address,
-  id,
-  resolution,
-  folder = boardsFolder(),
-) {
+export function resolveComment(address, id, resolution, folder) {
   const comments = readComments(address, folder);
   const comment = {
     ...findComment(comments, address, id),
@@ -148,10 +143,10 @@ export function resolveComment(
 /**
  * Lists the open comments at every address, sorted by address.
  *
- * @param folder - The comments folder, when not the boards folder
+ * @param folder - The comments folder
  * @returns Each address with open comments, and those comments
  */
-export function listOpenComments(folder = boardsFolder()) {
+export function listOpenComments(folder) {
   return findCommentsFiles(folder.dir)
     .map((file) => addressOfCommentsFile(file, folder))
     .filter((address) => address !== null)
@@ -188,19 +183,6 @@ const COMMENTS_SUFFIX = '.comments.json';
 const BOARD_NOTES = 'board';
 
 /**
- * The boards folder from `MOCKUPS_BOARDS_DIR`, since this package has no boards of its own.
- *
- * @returns The absolute boards folder
- * @throws When `MOCKUPS_BOARDS_DIR` is not set
- */
-function defaultBoardsDir() {
-  if (!process.env.MOCKUPS_BOARDS_DIR) {
-    throw new Error('Give boardsFolder a folder, or set MOCKUPS_BOARDS_DIR');
-  }
-  return resolve(process.env.MOCKUPS_BOARDS_DIR);
-}
-
-/**
  * The comments file for an address.
  *
  * @param address - The address
@@ -225,7 +207,10 @@ function commentsFileOf(address, folder) {
  * @returns True for a safe address of the right shape
  */
 function fitsLayout(segments, layout) {
-  if (segments.length === 0 || segments.includes('..')) return false;
+  if (segments.length === 0) return false;
+  if (segments.some((segment) => segment === '.' || segment === '..')) {
+    return false;
+  }
   if (layout === 'plain') return true;
   return segments.length <= 2 && segments[1] !== BOARD_NOTES;
 }

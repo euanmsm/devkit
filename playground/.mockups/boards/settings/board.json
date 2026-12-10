@@ -1,0 +1,19 @@
+{
+  "title": "Settings",
+  "description": "The profile form.",
+  "sections": [],
+  "frames": [
+    {
+      "id": "profile",
+      "title": "Profile",
+      "notes": "Save stays disabled until something changes.",
+      "route": "/settings"
+    },
+    {
+      "id": "field-states",
+      "title": "Field states",
+      "description": "A field plain and with a hint",
+      "width": "fit"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+[
+  {
+    "id": "c_veqrlo",
+    "file": "src/components/Card.stories.jsx",
+    "selector": ".card__footer",
+    "text": "Archive",
+    "note": "Put the actions on the left on narrow screens",
+    "status": "open",
+    "created": "2026-12-10T14:38:10.026Z"
+  }
+]

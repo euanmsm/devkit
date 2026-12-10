@@ -28,7 +28,9 @@ export const COMMANDS = {
     usage: 'list',
     summary: 'List every board',
     run: (_values, context) =>
-      context.log(formatBoardList(listBoards(context.boardsDir))),
+      context.log(
+        formatBoardList(listBoards(context.boardsDir, context.commentsDir)),
+      ),
   },
   show: {
     usage: 'show <board>',
@@ -62,7 +64,7 @@ export const COMMANDS = {
     summary: 'Delete a board with every frame and comment on it',
     args: ['board'],
     run: ({ board }, context) => {
-      deleteBoard(context.boardsDir, board);
+      deleteBoard(context.boardsDir, board, context.commentsDir);
       context.log(`Deleted board ${board}.`);
     },
   },

@@ -141,6 +141,7 @@ function findFreePort() {
 
 /**
  * Starts the mockups server on a port, serving a boards folder, and waits for it.
+ * It stays out of the comments registry, so a dev server already running keeps its entry.
  *
  * @param folders - The repo's root and the boards folder
  * @param port - The port
@@ -154,6 +155,7 @@ async function startServer({ repoDir, boardsDir }, port) {
       ...process.env,
       MOCKUPS_PORT: String(port),
       MOCKUPS_BOARDS_DIR: boardsDir,
+      MOCKUPS_UNLISTED: '1',
     },
     stdio: ['ignore', 'pipe', 'pipe'],
   });

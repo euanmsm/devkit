@@ -14,9 +14,10 @@ npm i -D @euanmsm/mockups
 ```
 
 This also installs `@euanmsm/comments`, the package behind the comment overlay
-(the bar and pins you comment with in the browser) and the channel server that
-sends comments to Claude. You don't need to install it yourself unless you want
-comments on Storybook or your app without mockups.
+(the bar and pins you comment with in the browser), the `comments` command that
+lists and resolves comments, and the channel server that sends them to Claude.
+You don't need to install it yourself unless you want comments on Storybook or
+your app without mockups.
 
 `npm run boards -- render`, which saves a PNG of a board, needs Playwright. It
 is left out of the install because not every repository renders. When you want
@@ -34,25 +35,28 @@ From the repository's root:
 npx --no-install mockups init
 ```
 
-It never overwrites a file that already exists. It prints what it wrote and what
-it skipped:
+It first runs `comments init`, from `@euanmsm/comments`, then sets mockups up,
+both in the folder you run it in. It never overwrites a file that already
+exists. It prints what it wrote and what it kept:
 
+- `.comments/config.json` and `.comments/.gitignore`: the comments folder, where
+  every comment is saved. Mockup comments go in `.comments/mockups/`. The
+  `.gitignore` keeps out `.comments/.local/`, where each person's own choices
+  (light or dark theme, where the toolbar sits, whether resolved comments show)
+  and the list of running servers are kept.
 - `.mockups/config.json`: the settings, covered in the next step.
-- `.mockups/.gitignore`: ignores `.mockups/.local/`, where each person's own
-  choices (light or dark theme, where the toolbar sits, whether resolved
-  comments show) are kept.
 - `.mockups/shells/none.html`: the empty shell. A shell is the page around a
   frame, such as your app's header and sidebar, with `<!-- content -->` where
   the frame's HTML goes. A frame that names no shell gets this one.
 - `.mockups/boards/example/`: a small example board to look at, copy, then
   delete.
-- `.mcp.json`: adds an MCP server called `mockups`, which step 8 explains. Any
-  servers already in the file are kept, and so is a `mockups` server you already
-  have.
+- `.mcp.json`: adds an MCP server called `comments`, which step 8 explains. Any
+  servers already in the file are kept, and so is a `comments` server you
+  already have.
 - Three `package.json` scripts, each only when you don't already have one by
-  that name: `mockups` starts the server (`mockups dev`), `boards` makes and
-  changes boards (`mockups boards`), and `comments:mockups` lists and resolves
-  comments (`mockups comments`).
+  that name: `comments` lists and resolves comments (`comments`), `mockups`
+  starts the server (`mockups dev`), and `boards` makes and changes boards
+  (`mockups boards`).
 - `.claude/skills/mockups/SKILL.md`: the Claude Code skill, which step 7
   explains.
 
@@ -101,8 +105,8 @@ itself:
 MOCKUPS_PORT=6008
 ```
 
-The channel server in step 8 reads the same `.env`, so set the port there rather
-than only in your shell.
+The channel server in step 8 doesn't need the port: the running server lists
+itself in `.comments/.local/servers/`, and the channel finds it there.
 
 ## 5. Start the server
 
@@ -112,18 +116,24 @@ npm run mockups
 
 Open the address it prints. The index shows every board as a card. Open the
 example board to see its canvas, then press C and click something in a frame to
-leave a comment. Comments are saved as `*.comments.json` files beside the frame.
+leave a comment. A frame's comments are saved as
+`.comments/mockups/<board>/<frame>.comments.json`, and a board's own notes as
+`.comments/mockups/<board>/board.comments.json`. Deleting a frame or a board, on
+the canvas or with `npm run boards`, deletes its comments too.
 
-## 6. Commit `.mockups/`, `.mcp.json` and the skill
+`npm run comments` lists every open comment, and
+`npx comments resolve <id> "<what changed>"` resolves one.
 
-Commit the whole `.mockups/` folder: the config, the shells, the boards, and the
-comments beside them. Its own `.gitignore` keeps out the per-person settings in
-`.local/`. Commit `.mcp.json`, `.claude/skills/mockups/` and the new
-`package.json` scripts too, so everyone who clones the repository gets the same
-setup.
+## 6. Commit `.comments/`, `.mockups/`, `.mcp.json` and the skill
+
+Commit the whole `.mockups/` folder: the config, the shells and the boards.
+Commit `.comments/` too, with the comments in it. Its own `.gitignore` keeps out
+the per-person settings in `.local/`. Commit `.mcp.json`,
+`.claude/skills/mockups/` and the new `package.json` scripts too, so everyone
+who clones the repository gets the same setup.
 
 Never edit a `board.json` or `*.comments.json` file by hand. `npm run boards`
-and `npm run comments:mockups` check each change and write the files safely.
+and `npx comments` check each change and write the files safely.
 
 ## 7. The skill
 
@@ -158,50 +168,26 @@ session can instead receive each comment the moment you save it, and act on it
 straight away. This uses Claude Code channels, which are a research preview: an
 MCP server pushes each comment into the session as a message.
 
-### The MCP server
-
-`init` already added this to `.mcp.json`:
+The channel belongs to `@euanmsm/comments`. `init` already added its server,
+`comments`, to `.mcp.json`:
 
 ```json
 {
   "mcpServers": {
-    "mockups": {
+    "comments": {
       "command": "npx",
-      "args": ["--no-install", "mockups", "channel", "mockups=MOCKUPS_PORT"]
+      "args": ["--no-install", "comments", "channel"]
     }
   }
 }
 ```
 
-`mockups channel` runs the channel server from `@euanmsm/comments`. Each
-argument names a place comments come from and the environment variable holding
-its port. It reads the repository's `.env` itself, without overriding variables
-already set. In a normal session it does nothing. It only listens for comments
-when the session was started with the shell function below.
-
-### The shell function
-
 A session only receives channel messages when Claude Code starts with the
-channels flag. Add this to your `~/.zshrc`, so `claude` adds the flag in any
-repository whose `.mcp.json` lists the `mockups` server, and behaves normally
-everywhere else:
-
-```zsh
-claude() {
-  local root=$(git rev-parse --show-toplevel 2>/dev/null)
-  if [[ -n $root ]] && grep -q '"mockups"' "$root/.mcp.json" 2>/dev/null; then
-    MOCKUPS_CHANNEL=1 MCP_PROTOCOL_NEGOTIATION=legacy \
-      command claude --dangerously-load-development-channels server:mockups "$@"
-  else
-    command claude "$@"
-  fi
-}
-```
-
-Open a new terminal, or run `source ~/.zshrc`, then start `claude` in the
-repository.
-
-### Connect the session
+channels flag. Add the `claude()` shell function from
+[the comments package's README](../../comments/README.md#sending-comments-straight-to-a-claude-session)
+to your `~/.zshrc`. It adds the flag in any repository whose `.mcp.json` lists
+the `comments` server, and leaves `claude` alone everywhere else. Open a new
+terminal, or run `source ~/.zshrc`, then start `claude` in the repository.
 
 With `npm run mockups` running, click "Connect session" beside the canvas's
 controls and pick the session. Sessions are named by folder, git branch and
@@ -210,264 +196,19 @@ that goes to it, until you disconnect, the session ends or the mockups server
 stops. Comments saved while nothing is connected wait for "pick up the mockup
 comments" as usual.
 
-### Gotchas
-
-- Claude Code shows a warning screen at every start with the channels flag. It
-  can't be turned off.
-- The desktop app, the IDE extension and `claude -p` don't use the shell
-  function, so their sessions never appear in the list.
-- The server only accepts connections from this computer, because a comment
-  becomes an instruction to a session that can edit files.
+The channel finds the mockups server on its own: the server lists itself in
+`.comments/.local/servers/` while it runs. A board note reaches Claude with a
+reminder that its file is the board's `board.json`, which only `npm run boards`
+changes. The comments README covers the gotchas.
 
 ## 9. Optional: comments on Storybook and your app
 
 The same comment bar can sit on every story in Storybook's dev server and on
-every page of your app's Vite dev server. Comments there are saved in a folder
-you choose, listed and resolved with their own scripts, and sent to a connected
-session like mockup comments. Each needs four small files: a Vite plugin that
-saves the comments, an overlay entry that puts the bar on the page, a CLI
-script, and a scripts entry in `package.json`.
+every page of your app's Vite dev server. Storybook takes one line in
+`.storybook/main`, and an app takes a Vite plugin and one call in its client
+code. Their comments are saved under `.comments/storybook/` and
+`.comments/app/`, listed and resolved by the same `npm run comments`, and sent
+to a connected session like mockup comments. The `mockups` skill already knows
+how to pick them up.
 
-The examples below use TypeScript run directly by Node 22's type stripping, as
-in the repository this package came from. Plain `.mjs` works the same.
-
-### Storybook
-
-Give Storybook a fixed port in `.env`, such as `STORYBOOK_PORT=6006`, and start
-it with `storybook dev -p "$STORYBOOK_PORT"`.
-
-`.storybook/story-comments/plugin.ts` saves each story's comments as
-`.storybook/comments/<story id>.comments.json`:
-
-```ts
-import { join } from 'node:path';
-import { commentsPlugin } from '@euanmsm/comments/vite';
-import type { Plugin } from 'vite';
-
-/** The folder holding every story's comments file. */
-export const COMMENTS_DIR = join(import.meta.dirname, '../comments');
-
-/** A story's address, a slash and its id, such as `/components-button--primary`. */
-const STORY_ADDRESS = /^\/[a-z0-9-]+$/;
-
-export function storyComments(): Plugin {
-  return commentsPlugin({
-    name: 'story-comments',
-    commentsDir: COMMENTS_DIR,
-    optionsFile: join(import.meta.dirname, 'options.json'),
-    addressPattern: STORY_ADDRESS,
-    loopbackOnly: true,
-  });
-}
-```
-
-`optionsFile` holds your own overlay choices. Add it to `.gitignore`, and commit
-the comments folder.
-
-`.storybook/story-comments/overlay.ts` is a decorator that shows the comments of
-the story on screen, and hides the bar on docs pages:
-
-```ts
-import '@euanmsm/comments/overlay/overlay.css';
-import {
-  hideOverlay,
-  showAddress,
-  startEmbeddedOverlay,
-} from '@euanmsm/comments/overlay/embed.js';
-import type { Decorator, StoryContext } from '@storybook/react-vite';
-import { useEffect } from 'storybook/preview-api';
-
-export const withComments: Decorator = (Story, context) => {
-  useEffect(() => {
-    void showCommentsFor(context);
-  }, [context.id, context.viewMode]);
-  return Story();
-};
-
-async function showCommentsFor(context: StoryContext) {
-  if (context.viewMode !== 'story') {
-    hideOverlay();
-    return;
-  }
-  await startEmbeddedOverlay({
-    noun: 'story',
-    listCommand: 'npm run comments:storybook',
-    appRoot: document.getElementById('storybook-root'),
-  });
-  const file = String(context.parameters['fileName'] ?? '');
-  await showAddress(`/${context.id}`, { file: file.replace(/^\.\//, '') });
-}
-```
-
-`.storybook/story-comments/cli.ts`:
-
-```ts
-import { runCommentsCli } from '@euanmsm/comments/cli';
-import { COMMENTS_DIR } from './plugin.ts';
-
-runCommentsCli({
-  args: process.argv.slice(2),
-  commentsDir: COMMENTS_DIR,
-  command: 'npm run comments:storybook',
-});
-```
-
-Then wire them in, only for the dev server, so builds and tests stay clean. In
-`.storybook/main.ts`:
-
-```ts
-import { storyComments } from './story-comments/plugin.ts';
-
-const commentsOn = (configType?: string) =>
-  configType === 'DEVELOPMENT' && !process.env['VITEST'];
-
-// inside the config:
-viteFinal: (vite, { configType }) => ({
-  ...vite,
-  plugins: [...(vite.plugins ?? []), ...(commentsOn(configType) ? [storyComments()] : [])],
-  define: {
-    ...vite.define,
-    'import.meta.env.STORY_COMMENTS': JSON.stringify(commentsOn(configType)),
-  },
-}),
-```
-
-And in `.storybook/preview.ts`, add the decorator:
-
-```ts
-import { withComments } from './story-comments/overlay.ts';
-
-// inside the preview:
-decorators: [...(import.meta.env.STORY_COMMENTS ? [withComments] : [])],
-```
-
-If your components use CSS modules, Storybook names their classes with random
-hashes by default, so a comment's element would read differently from the same
-element in a mockup. `@euanmsm/comments/class-names` exports a helper for Vite's
-`css.modules.generateScopedName` that names them `name__class`, as the mockups
-do. `readableClassNames({ componentsDir, repoDir })` returns the function Vite
-wants: `componentsDir` is your component library's folder from the repository's
-root, and `repoDir` defaults to the root found from the working directory. See
-[that package's README](../../comments/README.md#matching-class-names) for the
-details.
-
-### Your app's Vite dev server
-
-Give the dev server a fixed port in `.env`, such as `WEB_PORT=5173`, and pass it
-to Vite as `server.port`.
-
-`comments/plugin.ts` saves each page's comments under `comments/pages/`, keyed
-by route pattern:
-
-```ts
-import { join } from 'node:path';
-import { commentsPlugin } from '@euanmsm/comments/vite';
-import type { Plugin } from 'vite';
-
-export const COMMENTS_DIR = join(import.meta.dirname, 'pages');
-
-/** Slash-led segments, each a plain name or a `[param]`, such as `/classes/[classId]`. */
-const ROUTE_PATTERN = /^(\/([a-z0-9-]+|\[[A-Za-z]+\]))+$/;
-
-export function pageComments(): Plugin {
-  return commentsPlugin({
-    name: 'page-comments',
-    commentsDir: COMMENTS_DIR,
-    optionsFile: join(import.meta.dirname, 'options.json'),
-    addressPattern: ROUTE_PATTERN,
-    loopbackOnly: true,
-  });
-}
-```
-
-Add it to `plugins` in `vite.config.ts`. It runs only in the dev server. Drop
-`loopbackOnly` only when the dev server runs inside a container whose port is
-published on this computer's loopback alone, since the plugin would otherwise
-refuse the container's forwarded requests.
-
-`comments/overlay.ts` shows the current page's comments and follows each move.
-It needs a function of your own, here `findPage`, that turns the current path
-into the page's route pattern and its source file, using your router's route
-table:
-
-```ts
-import '@euanmsm/comments/overlay/overlay.css';
-import {
-  hideOverlay,
-  showAddress,
-  startEmbeddedOverlay,
-} from '@euanmsm/comments/overlay/embed.js';
-import { findPage } from '../src/router/find-page.ts';
-
-export function startPageComments() {
-  const follow = () => void showCommentsFor();
-  window.addEventListener('popstate', follow);
-  // Also call follow after your router's own navigations.
-  follow();
-}
-
-async function showCommentsFor() {
-  const page = findPage(window.location.pathname); // { pattern, file } or undefined
-  if (!page) {
-    hideOverlay();
-    return;
-  }
-  await startEmbeddedOverlay({
-    noun: 'page',
-    listCommand: 'npm run comments:app',
-    appRoot: document.getElementById('root'),
-  });
-  await showAddress(page.pattern, { file: page.file });
-}
-```
-
-Start it from your app's entry, only in development, so production builds drop
-it:
-
-```ts
-if (import.meta.env.DEV) {
-  void import('../comments/overlay.ts').then((c) => c.startPageComments());
-}
-```
-
-`comments/cli.ts` is the Storybook one with `npm run comments:app` as its
-`command`.
-
-### Scripts and the channel
-
-Add the two CLIs to `package.json`:
-
-```json
-{
-  "scripts": {
-    "comments:storybook": "node .storybook/story-comments/cli.ts",
-    "comments:app": "node comments/cli.ts"
-  }
-}
-```
-
-Then tell the channel server about the two new places, with the variable holding
-each one's port, in `.mcp.json`:
-
-```json
-{
-  "mcpServers": {
-    "mockups": {
-      "command": "npx",
-      "args": [
-        "--no-install",
-        "mockups",
-        "channel",
-        "mockups=MOCKUPS_PORT",
-        "storybook=STORYBOOK_PORT",
-        "app=WEB_PORT"
-      ]
-    }
-  }
-}
-```
-
-Restart Claude Code to reload it. A source whose port variable is unset is
-skipped. "Connect session" then appears in Storybook's and the app's comment bar
-too, and the `mockups` skill already knows how to pick up `comments:storybook`
-and `comments:app` comments.
+[The comments package's README](../../comments/README.md) shows both setups.

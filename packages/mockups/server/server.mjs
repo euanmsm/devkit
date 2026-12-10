@@ -4,7 +4,9 @@
 //
 // Serves the canvas app, each frame inside its shell, the repo's styles and
 // component CSS, the boards, comments, options and sessions APIs, live-reload
-// events, and the held-open streams Claude sessions listen on.
+// events, and the held-open streams Claude sessions listen on. Comments save
+// under `.comments/mockups/`, and the running server registers itself in
+// `.comments/.local/servers/` so the comments channel finds it.
 
 import { existsSync, mkdirSync, readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -18,6 +20,7 @@ import {
   openEventStream,
   overlayDir,
   pinSavedTheme,
+  registerWhenListening,
   resolveUiImport,
   sendEvent,
   uiDir,
@@ -26,7 +29,7 @@ import { isId } from './board-rules.mjs';
 import { answerBoardsApi } from './boards-api.mjs';
 import { findAddress } from './boards.mjs';
 import { buildComponentsCss } from './component-css.mjs';
-import { readPort } from './config.mjs';
+import { COMMENTS_SOURCE, readPort } from './config.mjs';
 import { resolveRepoModule, rewriteBareImports } from './css-imports.mjs';
 import { renderFrame } from './frame-page.mjs';
 import { startLiveReload } from './live-reload.mjs';
@@ -44,27 +47,51 @@ export function createMockupsServer(mockups) {
 }
 
 /**
- * Starts the server and the file watchers on `MOCKUPS_PORT`, or 6008.
+ * Starts the server and the file watchers, and registers the server for the
+ * comments channel unless `register` is false. Closing the server stops the
+ * watchers and removes the entry.
  *
  * @param mockups - The repo's mockups settings, as `loadMockups` reads them
- * @returns The listening HTTP server
+ * @param options - The `port`, `MOCKUPS_PORT` or 6008 when not given, and `register`, false for a server only a render uses
+ * @returns The HTTP server, listening soon
  */
-export function startMockupsServer(mockups) {
-  const port = readPort();
-  mkdirSync(mockups.boardsDir, { recursive: true });
-  startLiveReload({
+export function startMockupsServer(
+  mockups,
+  { port = readPort(), register = true } = {},
+) {
+  for (const dir of [
+    mockups.boardsDir,
+    mockups.commentsDir,
+    dirname(mockups.optionsFile),
+  ]) {
+    mkdirSync(dir, { recursive: true });
+  }
+  const stopLiveReload = startLiveReload({
     boardsDir: mockups.boardsDir,
+    commentsDir: mockups.commentsDir,
     shellsDir: mockups.shellsDir,
     componentsDir: mockups.cssModules?.dir,
   });
-  return createMockupsServer(mockups).listen(port, HOST, () => {
-    console.log(`Mockups at http://mockups.${mockups.name}.localhost:${port}`);
+  const server = createMockupsServer(mockups);
+  server.once('close', stopLiveReload);
+  if (register) {
+    registerWhenListening(server, COMMENTS_SOURCE, mockups.commentsRepoDir);
+  }
+  return server.listen(port, HOST, () => {
+    const { port: actual } = server.address();
+    console.log(
+      `Mockups at http://mockups.${mockups.name}.localhost:${actual}`,
+    );
   });
 }
 
 // ---- Helpers ----------------------------------------------------------------
 
 const HOST = '127.0.0.1';
+
+/** The line Claude gets with a board note: the file it names is the board's `board.json`. */
+const BOARD_HINT =
+  "The file is the board's board.json: change the board with `npm run boards`, never by hand.";
 const PACKAGE_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const CLIENT_DIR = join(PACKAGE_DIR, 'client');
 
@@ -133,16 +160,18 @@ async function handleApi({
   address,
 }) {
   if (address === '/_/api/boards' || address.startsWith('/_/api/boards/')) {
-    const answer = await answerBoardsApi(request, url, boardsDir);
+    const answer = await answerBoardsApi(request, url, {
+      boardsDir,
+      commentsDir: mockups.commentsDir,
+    });
     sendJson(response, answer.status, answer.body);
   } else if (address === '/_/api/comments') {
-    const answer = await answerCommentsApi(
-      request,
-      url,
+    const answer = await answerCommentsApi(request, url, {
       boardsDir,
       findAddress,
-      mockups.repoDir,
-    );
+      repoDir: mockups.commentsRepoDir,
+      hintFor,
+    });
     sendJson(response, answer.status, answer.body);
   } else if (address === '/_/api/options') {
     await handleOptions(request, response, mockups.optionsFile);
@@ -152,6 +181,16 @@ async function handleApi({
   } else {
     sendJson(response, 404, { error: 'not_found' });
   }
+}
+
+/**
+ * Gives the line Claude gets with a new comment: the board hint for a board note.
+ *
+ * @param address - The comment's address, `/<board>` or `/<board>/<frame>`
+ * @returns The hint, or an empty string for a frame
+ */
+function hintFor(address) {
+  return address.split('/').filter(Boolean).length === 1 ? BOARD_HINT : '';
 }
 
 /**

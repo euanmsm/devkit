@@ -128,17 +128,6 @@ describe('the boards folder', () => {
     assert.equal('resolution' in reopened, false);
     assert.equal(reopened.status, 'open');
   });
-
-  it('uses MOCKUPS_BOARDS_DIR when given no folder', () => {
-    const saved = process.env.MOCKUPS_BOARDS_DIR;
-    process.env.MOCKUPS_BOARDS_DIR = dir;
-    try {
-      assert.equal(boardsFolder().dir, dir);
-    } finally {
-      if (saved === undefined) delete process.env.MOCKUPS_BOARDS_DIR;
-      else process.env.MOCKUPS_BOARDS_DIR = saved;
-    }
-  });
 });
 
 describe('a plain folder', () => {
@@ -162,5 +151,14 @@ describe('a plain folder', () => {
       listOpenComments(folder).map((entry) => entry.address),
       ['/classes/[classId]', '/components-button--variants'],
     );
+  });
+
+  it('refuses `.` and `..` segments, which would save outside the folder', () => {
+    const folder = plainFolder(join(dir, 'app'));
+    const fields = { selector: 'h1', text: 'Home', note: 'Bold' };
+    for (const address of ['/.', '/..', '/a/../b', '/./a']) {
+      assert.throws(() => addComment(address, fields, folder), /Bad address/);
+    }
+    assert.equal(existsSync(join(dir, 'app.comments.json')), false);
   });
 });

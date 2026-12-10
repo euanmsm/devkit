@@ -49,11 +49,12 @@ describe('loadMockups', () => {
     const mockups = loadMockups(join(repo, 'a/b'));
     assert.deepEqual(mockups, {
       repoDir: repo,
+      commentsRepoDir: repo,
       mockupsDir: join(repo, '.mockups'),
       boardsDir: join(repo, '.mockups/boards'),
       shellsDir: join(repo, '.mockups/shells'),
-      localDir: join(repo, '.mockups/.local'),
-      optionsFile: join(repo, '.mockups/.local/options.json'),
+      commentsDir: join(repo, '.comments/mockups'),
+      optionsFile: join(repo, '.comments/.local/options.json'),
       name: 'acme',
       stylesheets: ['styles/tokens.css', 'styles/base.css'],
       cssModules: {

@@ -1,0 +1,11 @@
+[
+  {
+    "id": "c_6lu7g2",
+    "file": "src/pages/ClassPage.jsx",
+    "selector": ".button__danger",
+    "text": "Delete class",
+    "note": "Ask before deleting a class",
+    "status": "open",
+    "created": "2026-12-10T14:38:10.018Z"
+  }
+]

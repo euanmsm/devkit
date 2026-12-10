@@ -1,0 +1,20 @@
+/* The playground's design tokens. The app, Storybook and every mockup frame link them. */
+:root {
+  --color-page: #f5f6fa;
+  --color-surface: #ffffff;
+  --color-text: #1d2130;
+  --color-muted: #5d6478;
+  --color-border: #dde1ea;
+  --color-accent: #3451d1;
+  --color-accent-strong: #2840a8;
+  --color-on-accent: #ffffff;
+  --color-danger: #c0362c;
+  --radius: 8px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --font: system-ui, -apple-system, 'Segoe UI', sans-serif;
+}

@@ -7,7 +7,7 @@
 
 import { fetchOptions } from './api.js';
 import { drawEmbeddedToolbar } from './embed-toolbar.js';
-import { listenForKeys, showToolbarSide } from './keys.js';
+import { listenForKeys } from './keys.js';
 import { listenForChanges } from './live.js';
 import { stopPicking } from './pick.js';
 import { drawPins, keepPinsOnTheirElements, refreshComments } from './pins.js';
@@ -68,7 +68,6 @@ async function start({ noun, listCommand, appRoot }) {
   overlay.listCommand = listCommand;
   overlay.root = root;
   overlay.options = await fetchOptions();
-  showToolbarSide(overlay.options.overlayBarSide);
   drawEmbeddedToolbar(root);
   keepPinsOnTheirElements();
   redrawPinsWhenTheAppChanges(appRoot);
