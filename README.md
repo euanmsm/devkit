@@ -18,7 +18,6 @@ its Vite dev server. Both only run while developing.
 | [`@euanmsm/shellgate`](packages/shellgate) | Blocks Bash commands that edit repository files, leaving Edit and Write the only way in  |
 | [`@euanmsm/secure`](packages/secure)       | Scans for leaked secrets, malicious patterns and tampered lockfiles                      |
 | [`@euanmsm/vouch`](packages/vouch)         | Lets named packages run install scripts while blocking everyone else                     |
-| [`@euanmsm/crib`](packages/crib)           | Terminal cheat sheets for everyday CLIs, plus short courses with practice                |
 | [`@euanmsm/mockups`](packages/mockups)     | Boards of mockups in the app's real styles, with browser comments that reach Claude Code |
 | [`@euanmsm/comments`](packages/comments)   | The comment bar for Storybook and Vite dev servers, piping comments into Claude Code     |
 | [`@euanmsm/dead-code`](packages/dead-code) | Finds dead code with knip, sets known false positives apart, and checks just a branch    |
