@@ -1,5 +1,12 @@
 # @euanmsm/preflight
 
+## 1.0.0
+
+### Major Changes
+
+- 4c13963: Read the map from `preflight.config.json` at the repository root
+  instead of `.devkit/preflight.json`.
+
 ## 0.2.2
 
 ### Patch Changes

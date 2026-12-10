@@ -1,5 +1,12 @@
 # @euanmsm/vouch
 
+## 1.0.0
+
+### Major Changes
+
+- 4c13963: Read the allowlist from `vouch.config.json` at the repository root
+  instead of `.devkit/vouch.json`.
+
 ## 0.1.1
 
 ### Patch Changes

@@ -1,5 +1,13 @@
 # @euanmsm/terse
 
+## 1.0.0
+
+### Major Changes
+
+- 4c13963: Read settings from `terse.config.json` at the repository root instead
+  of `.devkit/terse.json`, and write the comment rules to `comment-rules.md`
+  there by default.
+
 ## 0.4.1
 
 ### Patch Changes

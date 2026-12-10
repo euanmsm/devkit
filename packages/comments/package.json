@@ -1,6 +1,6 @@
 {
   "name": "@euanmsm/comments",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Leave comments on Storybook stories, app pages or mockups in the browser, and send them straight to a Claude Code session",
   "type": "module",
   "license": "MIT",
