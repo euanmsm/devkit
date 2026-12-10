@@ -1,5 +1,13 @@
 # @euanmsm/terse
 
+## 0.4.1
+
+### Patch Changes
+
+- d0d5566: The divider guidance in the generated contract marks its wrong and
+  right examples with ✗ and ✓, like every other rule, so the old banner pattern
+  no longer reads as one to copy.
+
 ## 0.4.0
 
 ### Minor Changes
