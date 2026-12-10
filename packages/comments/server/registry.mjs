@@ -99,6 +99,8 @@ export function unregisterServer(
  * removes the entry when it closes or the process exits. A Ctrl-C ends a dev
  * server without an `exit` event, so a stop signal removes the entry too, then
  * stops the process as it would have been, unless the host handles the signal.
+ * A host's `once` handler is gone by the time this one runs, so whether the
+ * host handles a signal is noted when registering as well as when it comes.
  *
  * @param httpServer - The Node HTTP server, listening already or soon
  * @param source - The source's name
@@ -114,21 +116,25 @@ export function registerWhenListening(
     const port = httpServer.address()?.port;
     if (port) registerServer({ source, port }, repoDir);
   };
+  const hostHandles = new Set(SIGNALS.filter(hasHostListener));
   const onSignal = (signal) => {
     remove();
-    if (process.listenerCount(signal) === 0) process.kill(process.pid, signal);
+    if (hostHandles.has(signal) || process.listenerCount(signal) > 0) return;
+    process.kill(process.pid, signal);
   };
   const remove = () => {
     httpServer.off('listening', register);
     httpServer.off('close', remove);
     process.off('exit', remove);
     for (const signal of SIGNALS) process.off(signal, onSignal);
+    SIGNAL_HANDLERS.delete(onSignal);
     unregisterServer(source, repoDir);
   };
   if (httpServer.listening) register();
   else httpServer.once('listening', register);
   httpServer.once('close', remove);
   process.once('exit', remove);
+  SIGNAL_HANDLERS.add(onSignal);
   for (const signal of SIGNALS) process.once(signal, onSignal);
   return remove;
 }
@@ -153,6 +159,21 @@ export function isRunning(pid) {
 
 /** The signals that stop a dev server. */
 const SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP'];
+
+/** The signal handlers this module has added, which are not the host's. */
+const SIGNAL_HANDLERS = new Set();
+
+/**
+ * Tells whether the host, not this module, listens for a signal.
+ *
+ * @param signal - The signal's name
+ * @returns True when some other handler listens for it
+ */
+function hasHostListener(signal) {
+  return process
+    .listeners(signal)
+    .some((listener) => !SIGNAL_HANDLERS.has(listener));
+}
 
 /**
  * Tells whether an entry is well formed and its process runs.

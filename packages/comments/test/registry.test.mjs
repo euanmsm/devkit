@@ -11,7 +11,13 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -111,6 +117,59 @@ describe('the registry', () => {
     ]);
     await new Promise((resolve) => child.stdout.once('data', resolve));
     assert.equal(readRegistry(dir).app.pid, child.pid);
+    child.kill('SIGINT');
+    const [, signal] = await once(child, 'exit');
+    assert.equal(signal, 'SIGINT');
+    assert.deepEqual(readRegistry(dir), {});
+  });
+
+  it("lets a host's own once handler finish stopping the process", async () => {
+    const registry = new URL('../server/registry.mjs', import.meta.url).href;
+    const done = join(dir, 'host-finished');
+    const script = `
+      import { writeFileSync } from 'node:fs';
+      import { createServer } from 'node:http';
+      import { registerWhenListening } from ${JSON.stringify(registry)};
+      process.once('SIGTERM', () => setTimeout(() => {
+        writeFileSync(${JSON.stringify(done)}, 'yes');
+        process.exit(0);
+      }, 100));
+      const http = createServer();
+      registerWhenListening(http, 'app', ${JSON.stringify(dir)});
+      http.listen(0, '127.0.0.1', () => console.log('listening'));
+    `;
+    const child = spawn(process.execPath, [
+      '--input-type=module',
+      '-e',
+      script,
+    ]);
+    await new Promise((resolve) => child.stdout.once('data', resolve));
+    child.kill('SIGTERM');
+    const [code] = await once(child, 'exit');
+    assert.equal(code, 0);
+    assert.equal(existsSync(done), true);
+    assert.deepEqual(readRegistry(dir), {});
+  });
+
+  it('still stops the process when two servers registered and the host has no handler', async () => {
+    const registry = new URL('../server/registry.mjs', import.meta.url).href;
+    const script = `
+      import { createServer } from 'node:http';
+      import { registerWhenListening } from ${JSON.stringify(registry)};
+      const first = createServer();
+      const second = createServer();
+      registerWhenListening(first, 'app', ${JSON.stringify(dir)});
+      registerWhenListening(second, 'web', ${JSON.stringify(dir)});
+      first.listen(0, '127.0.0.1', () =>
+        second.listen(0, '127.0.0.1', () => console.log('listening')),
+      );
+    `;
+    const child = spawn(process.execPath, [
+      '--input-type=module',
+      '-e',
+      script,
+    ]);
+    await new Promise((resolve) => child.stdout.once('data', resolve));
     child.kill('SIGINT');
     const [, signal] = await once(child, 'exit');
     assert.equal(signal, 'SIGINT');
