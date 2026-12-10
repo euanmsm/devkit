@@ -2,10 +2,11 @@
 // Overlay Keys
 // ============================================================================
 //
-// The overlay's shortcuts. Embedded in an app: C comment, M move the bar, Esc
-// cancel. In a board frame, the canvas's keys go up to the canvas page.
+// The overlay's shortcuts. Embedded in an app: C comment, M move the bar to
+// the next edge (or its minimised dot to the next corner), Esc cancel. In a
+// board frame, the canvas's keys go up to the canvas page.
 
-import { changeOptions } from './api.js';
+import { moveOnByKey } from './bar.js';
 import { tellCanvas } from './chrome.js';
 import { startPicking, stopPicking } from './pick.js';
 import { closePopovers } from './popovers.js';
@@ -29,26 +30,6 @@ export function listenForFrameKeys() {
   shortcuts.Escape = (event) =>
     overlay.root.querySelector('.mk-pop') ? closePopovers() : sendKey(event);
   document.addEventListener('keydown', onKey);
-}
-
-/**
- * Moves the toolbar between the bottom and top of the window, and saves the choice.
- */
-export function toggleToolbarSide() {
-  const side =
-    document.documentElement.dataset.mkBar === 'top' ? 'bottom' : 'top';
-  showToolbarSide(side);
-  closePopovers();
-  changeOptions({ overlayBarSide: side });
-}
-
-/**
- * Puts the toolbar on a side from the saved options.
- *
- * @param side - "bottom" or "top"
- */
-export function showToolbarSide(side) {
-  document.documentElement.dataset.mkBar = side;
 }
 
 // ---- Helpers ----------------------------------------------------------------
@@ -79,7 +60,7 @@ let shortcuts = {};
 function embeddedShortcuts() {
   return {
     c: () => (overlay.picking ? stopPicking() : startPicking()),
-    m: toggleToolbarSide,
+    m: moveOnByKey,
     Escape: () => (overlay.picking ? stopPicking() : closePopovers()),
   };
 }

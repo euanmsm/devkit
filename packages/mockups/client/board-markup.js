@@ -34,7 +34,7 @@ export const BOARD_MARKUP = `
       <button class="cv-icon-btn" data-act="wheel-mode" data-mode="mouse" aria-pressed="true" title="Mouse: the wheel scrolls frames">${ICONS.mouse}</button>
       <button class="cv-icon-btn" data-act="wheel-mode" data-mode="trackpad" aria-pressed="false" title="Trackpad: two fingers pan, pinch zooms">${ICONS.trackpad}</button>
       <span class="cv-sep"></span>
-      <button class="cv-comment-btn" data-act="comment" aria-pressed="false" title="Comment (C)">${ICONS.comment}<span>Comment</span><kbd class="mk-kbd__kbd mk-kbd__inverse">C</kbd></button>
+      <button class="cv-icon-btn cv-comment-btn" data-act="comment" aria-pressed="false" aria-label="Comment" title="Comment (C)">${ICONS.comment}</button>
       <button class="cv-icon-btn" data-act="theme" title="Light or dark (T)">${ICONS.theme}</button>
       <button class="cv-icon-btn" data-act="toolbar-side" title="Move the toolbar (M)">${ICONS.dock}</button>
       <button class="cv-text-btn cv-session" data-act="session" hidden></button>
@@ -64,7 +64,7 @@ export const BOARD_MARKUP = `
       </div>
       <div class="cv-hint">Click an element to comment on it <kbd class="mk-kbd__kbd">Esc</kbd></div>
       <div class="cv-full-actions">
-        <button class="cv-comment-btn" data-act="comment" aria-pressed="false" title="Comment (C)">${ICONS.comment}<span>Comment</span><span class="cv-count" hidden></span><kbd class="mk-kbd__kbd mk-kbd__inverse">C</kbd></button>
+        <button class="cv-icon-btn cv-comment-btn" data-act="comment" aria-pressed="false" aria-label="Comment" title="Comment (C)">${ICONS.comment}<span class="cv-count" hidden></span></button>
         <button class="cv-icon-btn" data-act="theme" title="Light or dark (T)">${ICONS.theme}</button>
         <button class="cv-text-btn cv-session" data-act="session" hidden></button>
       </div>

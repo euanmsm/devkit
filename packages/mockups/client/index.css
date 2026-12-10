@@ -95,7 +95,7 @@ body.ix-page {
   display: inline-flex;
   align-items: center;
   gap: var(--mk-space-1);
-  color: var(--mk-note);
+  color: var(--mk-comment-text);
 }
 .ix-open[hidden] {
   display: none;

@@ -6,7 +6,9 @@
 // go straight to it, with its menu of sessions to connect, switch or drop.
 
 import { connectSession, fetchSessions } from './api.js';
+import { placeMenuByBar } from './bar-place.js';
 import { escapeHtml } from './escape-html.js';
+import { ICONS } from './icons.js';
 import { closePopovers } from './popovers.js';
 import { overlay } from './shared.js';
 
@@ -28,6 +30,7 @@ let known = { sessions: [], connected: null };
 
 /**
  * Draws the button as "Connect session", or a green dot and the connected session's name.
+ * On a left or right bar only the plug icon or the dot shows.
  *
  * @param reply - The sessions reply, or null when it could not be read
  */
@@ -39,16 +42,16 @@ function drawSessionButton(reply) {
   known = reply;
   const connected = connectedSession();
   button.innerHTML = connected
-    ? `<span class="mk-dot"></span><span class="mk-session-name">${escapeHtml(connected.name)}</span>`
-    : 'Connect session';
+    ? `<span class="mk-dot"></span><span class="mk-session-name mk-label">${escapeHtml(connected.name)}</span>`
+    : `${ICONS.plug}<span class="mk-label">Connect session</span>`;
   button.title = connected
-    ? 'Connected session'
+    ? `Connected session: ${connected.name}`
     : 'Send new comments to a Claude session';
   button.onclick = openSessionMenu;
 }
 
 /**
- * Opens the session menu above the button, or closes it when already open.
+ * Opens the session menu beside the button, away from the bar's edge, or closes it when already open.
  */
 function openSessionMenu() {
   const existing = overlay.root.querySelector('.mk-menu');
@@ -61,13 +64,10 @@ function openSessionMenu() {
   menu.querySelectorAll('[data-session]').forEach((item) => {
     item.onclick = () => chooseSession(item.dataset.session || null);
   });
-  const anchor = overlay.root
-    .querySelector('.mk-session')
-    .getBoundingClientRect();
-  menu.style.minWidth = `${anchor.width}px`;
-  menu.style.bottom = `${window.innerHeight - anchor.top + 8}px`;
+  const button = overlay.root.querySelector('.mk-session');
+  menu.style.minWidth = `${button.getBoundingClientRect().width}px`;
   overlay.root.append(menu);
-  menu.style.left = `${Math.min(anchor.left, window.innerWidth - menu.offsetWidth - 8)}px`;
+  placeMenuByBar(menu, button);
 }
 
 /**

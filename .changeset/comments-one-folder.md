@@ -24,6 +24,18 @@ host is wired in without glue files. This is a breaking change.
   `.comments/config.json`, else the repo's root, so mockups and `comments` agree
   on the folder. `comments init` sets up the nearest folder with a
   `package.json`, so a monorepo's app gets its own `.comments/`.
+- **The bar moves, shrinks and turns blue.** The overlay's accent is the design
+  system's sky blue, darkened so white text on it reads, in place of purple. The
+  bar sits on any edge: pick Top, Right, Bottom or Left from its move button,
+  press M to go round them, or drag it by its grip or any part of it and let go
+  to snap to the nearest edge. On the left or right it stands upright, its
+  buttons shown as icons. Its minimise button shrinks it to a dot with the open
+  count in a corner, which can be dragged to any corner and clicked to bring the
+  bar back; while minimised, C still comments and M moves the dot to the next
+  corner. Menus, the panel and popovers open clear of the bar on every side, and
+  the side, minimised state and corner are saved in `options.json` as
+  `overlayBarSide`, `overlayBarMinimised` and `overlayDotCorner`, shared by
+  every host.
 - **`--root <dir>`.** `comments channel --root apps/web`, and `list` and
   `resolve`, use another folder's `.comments/`, for an app in a monorepo.
 

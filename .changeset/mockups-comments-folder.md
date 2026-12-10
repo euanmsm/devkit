@@ -25,6 +25,9 @@ breaking change.
   `mockups comments` and `mockups channel` commands are gone, and `init` no
   longer adds the `comments:mockups` script or the `mockups` server in
   `.mcp.json`.
+- **No purple.** The toolbar's Comment button is an icon button like the rest,
+  lit blue while comment mode is on, with the open count as a small badge in
+  full screen. Comment pins, outlines and badges use the comment bar's blue.
 - **Init.** `mockups init` runs `comments init` first, which writes
   `.comments/`, the `comments` script and the `comments` server in `.mcp.json`.
 

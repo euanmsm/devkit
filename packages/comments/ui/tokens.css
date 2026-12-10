@@ -147,6 +147,14 @@
   --mk-warning-bg: light-dark(#fffbeb, oklch(from #f59e0b l c h / 0.12));
   /* Notes: purple. */
   --mk-note: light-dark(#9333ea, #c084fc);
+  /* Comments: the primary sky blue, darkened so white text and marks on it
+     read in both themes. Pins, the comment bar's accent and comment counts. */
+  --mk-comment: oklch(from var(--mk-primary) 0.55 c h);
+  /* Comment blue as text on paper: the fill in light, a lighter step in dark. */
+  --mk-comment-text: light-dark(
+    var(--mk-comment),
+    oklch(from var(--mk-primary) 0.75 c h)
+  );
 }
 
 /* The overlay follows the system's light or dark mode, unless the host page

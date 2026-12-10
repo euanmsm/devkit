@@ -336,7 +336,8 @@ killed outright. There are no port variables to set.
 There is one file per address, under its source's folder. A source is a short
 name, such as `storybook`, `app` or `mockups`. The comments are meant to be
 committed. `options.json` holds the bar's saved choices, such as which edge it
-sits on and whether resolved comments show, and is the same for every host.
+sits on, whether it is minimised to a dot and in which corner, and whether
+resolved comments show, and is the same for every host.
 
 ### The config
 
