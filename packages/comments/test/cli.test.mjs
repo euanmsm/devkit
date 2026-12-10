@@ -191,6 +191,14 @@ describe('comments', () => {
     assert.doesNotMatch(second.stdout, /^(wrote|updated)/m);
   });
 
+  it('fails with a short message when package.json is not valid JSON', () => {
+    writeFileSync(join(dir, 'package.json'), '{ "name": ');
+    const result = run(['init']);
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /package\.json is not valid JSON/);
+    assert.doesNotMatch(result.stderr, /\bat \S+:\d+:\d+/);
+  });
+
   it('prints the help', () => {
     const help = run(['--help']).stdout;
     assert.match(help, /^Usage:\n {2}comments \[list\] \[source\]/);

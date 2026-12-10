@@ -49,7 +49,7 @@ export async function initMockups(repoDir) {
     await addExampleBoard(repoDir, mockupsDir),
     addScripts(join(repoDir, 'package.json')),
   ].map(({ file, outcome }) => ({ path: relative(repoDir, file), outcome }));
-  return [...comments, ...results, addSkill(repoDir)];
+  return mergeByPath([...comments, ...results, addSkill(repoDir)]);
 }
 
 /**
@@ -58,7 +58,15 @@ export async function initMockups(repoDir) {
  * @param repoDir - The repo's root
  */
 export async function runInit(repoDir) {
-  for (const { path, outcome } of await initMockups(repoDir)) {
+  let results;
+  try {
+    results = await initMockups(repoDir);
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : String(error));
+    process.exitCode = 1;
+    return;
+  }
+  for (const { path, outcome } of results) {
     console.log(`${outcome.padEnd(8)} ${path}`);
   }
   console.log(`
@@ -74,6 +82,30 @@ The package's README explains boards, frames and the canvas.`);
 }
 
 // ---- Helpers ----------------------------------------------------------------
+
+/** Init outcomes from least to most change, so a merge keeps the biggest. */
+const OUTCOME_RANK = ['skipped', 'kept', 'updated', 'wrote'];
+
+/**
+ * Lists each path once, where comments' init and this one both touched it,
+ * such as `package.json`, keeping its first place and its biggest change.
+ *
+ * @param results - Each path and its outcome, possibly repeated
+ * @returns Each path once, in first-seen order
+ */
+function mergeByPath(results) {
+  const merged = new Map();
+  for (const { path, outcome } of results) {
+    const earlier = merged.get(path);
+    if (
+      !earlier ||
+      OUTCOME_RANK.indexOf(outcome) > OUTCOME_RANK.indexOf(earlier.outcome)
+    ) {
+      merged.set(path, { path, outcome });
+    }
+  }
+  return [...merged.values()];
+}
 
 const TEMPLATES_DIR = fileURLToPath(new URL('../templates/', import.meta.url));
 

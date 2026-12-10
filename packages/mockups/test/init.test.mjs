@@ -8,6 +8,7 @@
 // scripts.
 
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import {
   existsSync,
   mkdtempSync,
@@ -17,12 +18,18 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 import { listBoardProblems } from '../server/board-rules.mjs';
 import { readBoard } from '../server/boards.mjs';
 import { renderFrame } from '../server/frame-page.mjs';
 import { MCP_SERVER } from '@euanmsm/comments/init';
 import { initMockups } from '../server/init.mjs';
+
+/** The `mockups` command, run as a child process. */
+const MOCKUPS_BIN = fileURLToPath(
+  new URL('../bin/mockups.mjs', import.meta.url),
+);
 
 let repo = '';
 
@@ -31,6 +38,19 @@ beforeEach(() => {
 });
 
 afterEach(() => rmSync(repo, { recursive: true }));
+
+describe('mockups init', () => {
+  it('fails with a short message when .mcp.json is not valid JSON', () => {
+    writeFileSync(join(repo, '.mcp.json'), '{ "mcpServers": ');
+    const result = spawnSync(process.execPath, [MOCKUPS_BIN, 'init'], {
+      cwd: repo,
+      encoding: 'utf8',
+    });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /\.mcp\.json is not valid JSON/);
+    assert.doesNotMatch(result.stderr, /\bat \S+:\d+:\d+/);
+  });
+});
 
 describe('initMockups', () => {
   it('writes every starter file in an empty repo', async () => {
@@ -44,7 +64,6 @@ describe('initMockups', () => {
       { path: '.mockups/config.json', outcome: 'wrote' },
       { path: '.mockups/shells/none.html', outcome: 'wrote' },
       { path: '.mockups/boards/example', outcome: 'wrote' },
-      { path: 'package.json', outcome: 'updated' },
       { path: '.claude/skills/mockups/SKILL.md', outcome: 'wrote' },
     ]);
     assert.deepEqual(readJson('.mockups/config.json'), {
@@ -91,7 +110,7 @@ describe('initMockups', () => {
     const results = await initMockups(repo);
     assert.deepEqual(
       results.map((result) => result.outcome),
-      Array(10).fill('kept'),
+      Array(9).fill('kept'),
     );
     assert.equal(read('.mockups/config.json'), `{ "name": "mine" }`);
   });
@@ -143,10 +162,7 @@ describe('initMockups', () => {
     const results = await initMockups(repo);
     assert.deepEqual(
       results.filter((result) => result.path === 'package.json'),
-      [
-        { path: 'package.json', outcome: 'skipped' },
-        { path: 'package.json', outcome: 'skipped' },
-      ],
+      [{ path: 'package.json', outcome: 'skipped' }],
     );
     assert.equal(existsSync(join(repo, 'package.json')), false);
   });

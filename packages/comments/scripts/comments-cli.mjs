@@ -265,7 +265,13 @@ function findCommentById(id, repoDir, only) {
  * @param repoDir - The repo's root
  */
 function printInit(repoDir) {
-  for (const { path, outcome } of initComments({ repoDir })) {
+  let results;
+  try {
+    results = initComments({ repoDir });
+  } catch (error) {
+    fail(error instanceof Error ? error.message : String(error));
+  }
+  for (const { path, outcome } of results) {
     console.log(`${outcome.padEnd(8)} ${path}`);
   }
   console.log(`\n${NEXT_STEPS}`);
