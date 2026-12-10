@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "workspaces": [
-    "packages/*"
+    "packages/*",
+    "playground"
   ],
   "engines": {
     "node": ">=22.11"
@@ -13,7 +14,10 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "version-packages": "changeset version && npm install --package-lock-only",
-    "release": "npm run test && changeset publish"
+    "release": "npm run test && changeset publish",
+    "play": "npm run dev --workspace playground",
+    "play:comments": "comments --root playground",
+    "play:reset": "git checkout -- playground/.comments && git clean -fdq -- playground/.comments"
   },
   "devDependencies": {
     "@changesets/cli": "^3.0.3",

@@ -1,0 +1,37 @@
+{
+  "title": "Classes",
+  "description": "The class list and one class's page.",
+  "sections": [
+    {
+      "id": "pages",
+      "title": "Pages"
+    },
+    {
+      "id": "parts",
+      "title": "Parts"
+    }
+  ],
+  "frames": [
+    {
+      "id": "class-list",
+      "title": "Class list",
+      "notes": "Every class the teacher has, newest first.",
+      "route": "/home",
+      "section": "pages"
+    },
+    {
+      "id": "class-detail",
+      "title": "Class details",
+      "notes": "Opened from a class card. Delete asks first.",
+      "route": "/classes/[classId]",
+      "section": "pages"
+    },
+    {
+      "id": "class-card",
+      "title": "Class card",
+      "description": "One class on the list",
+      "section": "parts",
+      "width": "fit"
+    }
+  ]
+}

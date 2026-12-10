@@ -6,5 +6,9 @@
   "baseBranch": "main",
   "updateInternalDependents": "always",
   "linked": [],
-  "ignore": []
+  "ignore": [],
+  "privatePackages": {
+    "version": false,
+    "tag": false
+  }
 }

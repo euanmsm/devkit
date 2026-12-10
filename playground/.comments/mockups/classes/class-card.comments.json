@@ -1,0 +1,13 @@
+[
+  {
+    "id": "c_diairn",
+    "file": ".mockups/boards/classes/class-card.html",
+    "selector": ".button__secondary",
+    "text": "Archive",
+    "note": "Use the secondary look for Archive",
+    "status": "resolved",
+    "created": "2026-12-10T14:38:10.030Z",
+    "resolved": "2026-12-10T14:38:13.674Z",
+    "resolution": "Archive uses button__secondary"
+  }
+]

@@ -1,0 +1,24 @@
+{
+  "name": "@euanmsm/playground",
+  "private": true,
+  "description": "A small app, Storybook and mockups wired to the workspace's comments and mockups packages, for trying them by hand",
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "app": "node scripts/dev.mjs app",
+    "storybook": "node scripts/dev.mjs storybook",
+    "mockups": "node scripts/dev.mjs mockups",
+    "comments": "comments",
+    "boards": "mockups boards"
+  },
+  "devDependencies": {
+    "@euanmsm/comments": "*",
+    "@euanmsm/mockups": "*",
+    "@storybook/react-vite": "11.0.3",
+    "@vitejs/plugin-react": "6.3.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "storybook": "11.0.3",
+    "vite": "8.4.2"
+  }
+}

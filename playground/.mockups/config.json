@@ -1,0 +1,8 @@
+{
+  "name": "playground",
+  "stylesheets": ["src/styles/tokens.css", "src/styles/base.css"],
+  "cssModules": {
+    "dir": "src/components",
+    "globals": "src/styles"
+  }
+}

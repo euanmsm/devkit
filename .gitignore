@@ -1,3 +1,7 @@
 node_modules/
 .DS_Store
 .preview/
+
+# The playground's build output.
+playground/dist/
+playground/storybook-static/

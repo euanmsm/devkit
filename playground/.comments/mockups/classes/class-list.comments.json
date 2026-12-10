@@ -1,0 +1,11 @@
+[
+  {
+    "id": "c_b41u5f",
+    "file": ".mockups/boards/classes/class-list.html",
+    "selector": ".card__root > h2",
+    "text": "Year 12 Chemistry",
+    "note": "Show a badge for classes with no students yet",
+    "status": "open",
+    "created": "2026-12-10T14:38:10.028Z"
+  }
+]
