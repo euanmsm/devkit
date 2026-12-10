@@ -1,5 +1,5 @@
 // ============================================================================
-// Core Tests
+// Repository Root and Config Tests
 // ============================================================================
 
 import assert from 'node:assert/strict';
@@ -8,14 +8,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
 
-import { compile, loadConfig, repoRoot } from '../src/index.mjs';
+import { compile, loadConfig, repoRoot } from '../src/repo.mjs';
 
-/** Builds a throwaway repo holding one devkit config file. */
+/** Builds a throwaway repo, optionally holding one config file in .devkit. */
 function fixture(name, contents) {
-  const root = mkdtempSync(join(tmpdir(), 'devkit-'));
+  const root = mkdtempSync(join(tmpdir(), 'preflight-'));
   mkdirSync(join(root, '.git'));
-  mkdirSync(join(root, '.devkit'));
   mkdirSync(join(root, 'src', 'deep'), { recursive: true });
+  mkdirSync(join(root, '.devkit'));
   if (name) writeFileSync(join(root, '.devkit', name), contents);
   return root;
 }

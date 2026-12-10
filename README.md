@@ -21,7 +21,6 @@ developing.
 | [`@euanmsm/crib`](packages/crib)           | Terminal cheat sheets for everyday CLIs, plus short courses with practice               |
 | [`@euanmsm/mockups`](packages/mockups)     | Page mockups in the app's real styles, with browser comments that reach Claude Code     |
 | [`@euanmsm/dead-code`](packages/dead-code) | Finds dead code with knip, sets known false positives apart, and checks just a branch   |
-| [`@euanmsm/devkit-core`](packages/core)    | Config loading the others share. Not useful on its own                                  |
 
 ## Installing one
 

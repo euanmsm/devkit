@@ -10,7 +10,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { repoRoot } from '@euanmsm/devkit-core';
+import { repoRoot } from './repo.mjs';
 
 import { ALL_RULES, RULES, config, enabled } from './scanner.mjs';
 

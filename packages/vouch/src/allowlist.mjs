@@ -9,7 +9,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { dirname, join, resolve, win32 } from 'node:path';
 
-import { loadConfig, repoRoot } from '@euanmsm/devkit-core';
+import { loadConfig, repoRoot } from './repo.mjs';
 
 const CONFIG_NAME = 'vouch.json';
 const DEFAULT_TIMEOUT_MS = 300_000;

@@ -11,7 +11,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 
-import { compile, loadConfig, repoRoot } from '@euanmsm/devkit-core';
+import { compile, loadConfig, repoRoot } from './repo.mjs';
 
 const CONFIG_NAME = 'preflight.json';
 

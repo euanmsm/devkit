@@ -9,7 +9,7 @@
 import { closeSync, openSync, readSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { loadConfig, repoRoot } from '@euanmsm/devkit-core';
+import { loadConfig, repoRoot } from './repo.mjs';
 
 /** The config file's name inside `.devkit/`. */
 export const CONFIG_NAME = 'dead-code.json';

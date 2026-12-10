@@ -10,7 +10,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
-import { repoRoot } from '@euanmsm/devkit-core';
+import { repoRoot } from './repo.mjs';
 
 import { addedRanges } from './check.mjs';
 import { config, governs, newFindings } from './scanner.mjs';

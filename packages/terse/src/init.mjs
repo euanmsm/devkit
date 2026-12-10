@@ -8,7 +8,7 @@
 
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { repoRoot } from '@euanmsm/devkit-core';
+import { repoRoot } from './repo.mjs';
 import { RULES, config } from './scanner.mjs';
 const CONFIG_NAME = 'terse.json';
 

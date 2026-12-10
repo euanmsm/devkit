@@ -9,7 +9,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve } from 'node:path';
 
-import { repoRoot } from '@euanmsm/devkit-core';
+import { repoRoot } from './repo.mjs';
 
 import { GUIDANCE, RULES, config, enabled, governs, scan } from './scanner.mjs';
 

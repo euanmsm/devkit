@@ -15,13 +15,11 @@
   },
   "files": [
     "bin",
+    "src",
     "sh",
     "secure.example.json"
   ],
   "engines": {
     "node": ">=22.11"
-  },
-  "dependencies": {
-    "@euanmsm/devkit-core": "0.1.1"
   }
 }

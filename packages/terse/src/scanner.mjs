@@ -6,7 +6,7 @@
 // run, the caps they apply and the phrases they ban all come from
 // .devkit/terse.json. Findings carry the name of the rule they break.
 
-import { compile, loadConfig } from '@euanmsm/devkit-core';
+import { compile, loadConfig } from './repo.mjs';
 
 // ============================================================================
 // Config
