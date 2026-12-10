@@ -96,7 +96,9 @@ export function unregisterServer(
 
 /**
  * Registers an HTTP server once it listens, at the port it actually got, and
- * removes the entry when it closes or the process exits.
+ * removes the entry when it closes or the process exits. A Ctrl-C ends a dev
+ * server without an `exit` event, so a stop signal removes the entry too, then
+ * stops the process as it would have been, unless the host handles the signal.
  *
  * @param httpServer - The Node HTTP server, listening already or soon
  * @param source - The source's name
@@ -112,16 +114,22 @@ export function registerWhenListening(
     const port = httpServer.address()?.port;
     if (port) registerServer({ source, port }, repoDir);
   };
+  const onSignal = (signal) => {
+    remove();
+    if (process.listenerCount(signal) === 0) process.kill(process.pid, signal);
+  };
   const remove = () => {
     httpServer.off('listening', register);
     httpServer.off('close', remove);
     process.off('exit', remove);
+    for (const signal of SIGNALS) process.off(signal, onSignal);
     unregisterServer(source, repoDir);
   };
   if (httpServer.listening) register();
   else httpServer.once('listening', register);
   httpServer.once('close', remove);
   process.once('exit', remove);
+  for (const signal of SIGNALS) process.once(signal, onSignal);
   return remove;
 }
 
@@ -142,6 +150,9 @@ export function isRunning(pid) {
 }
 
 // ---- Helpers ----------------------------------------------------------------
+
+/** The signals that stop a dev server. */
+const SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP'];
 
 /**
  * Tells whether an entry is well formed and its process runs.

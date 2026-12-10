@@ -168,14 +168,16 @@ function buildSessionName() {
 }
 
 /**
- * Builds the listen address carrying this session's id and display name.
+ * Builds the listen address carrying this session's id and display name. It
+ * names `localhost`, which reaches a server listening on either loopback
+ * address, as Vite does on `::1` and Storybook on `127.0.0.1`.
  *
  * @param port - The server's port
  * @param session - The session's id and name
  * @returns The listen URL
  */
 function buildListenUrl(port, session) {
-  const url = new URL(`http://127.0.0.1:${port}/_/sessions/listen`);
+  const url = new URL(`http://localhost:${port}/_/sessions/listen`);
   url.searchParams.set('id', session.id);
   url.searchParams.set('name', session.name);
   return url;

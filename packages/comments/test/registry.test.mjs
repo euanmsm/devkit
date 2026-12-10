@@ -5,9 +5,12 @@
 // Covers `.comments/.local/servers.json`: registering merges with what is
 // there and drops dead entries, removing only touches this process's own
 // entry, live servers leave out dead processes, and an HTTP server is
-// registered at its real port while it listens.
+// registered at its real port while it listens and removed when it stops,
+// a Ctrl-C included.
 
 import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
@@ -90,6 +93,28 @@ describe('the registry', () => {
     await new Promise((resolve) => http.close(resolve));
     assert.deepEqual(readRegistry(dir), {});
     stop();
+  });
+
+  it('removes the entry on Ctrl-C, and still stops the process', async () => {
+    const registry = new URL('../server/registry.mjs', import.meta.url).href;
+    const script = `
+      import { createServer } from 'node:http';
+      import { registerWhenListening } from ${JSON.stringify(registry)};
+      const http = createServer();
+      registerWhenListening(http, 'app', ${JSON.stringify(dir)});
+      http.listen(0, '127.0.0.1', () => console.log('listening'));
+    `;
+    const child = spawn(process.execPath, [
+      '--input-type=module',
+      '-e',
+      script,
+    ]);
+    await new Promise((resolve) => child.stdout.once('data', resolve));
+    assert.equal(readRegistry(dir).app.pid, child.pid);
+    child.kill('SIGINT');
+    const [, signal] = await once(child, 'exit');
+    assert.equal(signal, 'SIGINT');
+    assert.deepEqual(readRegistry(dir), {});
   });
 });
 
