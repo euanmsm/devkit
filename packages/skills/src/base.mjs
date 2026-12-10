@@ -233,7 +233,7 @@ export function stackParent(run, root, branch) {
 /**
  * Reads the parent git recorded when the branch was created.
  *
- * VS Code and Claude Code worktrees write it to
+ * VS Code, Claude Code worktrees and `wt` write it to
  * `branch.<name>.vscode-merge-base`.
  *
  * @param git - Runs git and returns its stdout
