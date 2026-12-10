@@ -9,7 +9,7 @@
 // addon and an app's Vite config each make one.
 
 import { mkdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, relative, resolve } from 'node:path';
 import { answerComments } from './comments-api.mjs';
 import { commentsFolder, localDir, optionsFileOf } from './comments-root.mjs';
 import { addressOfCommentsFile } from './comments-store.mjs';
@@ -26,7 +26,7 @@ import {
 /**
  * Builds the Vite plugin serving comments, options, change events and sessions.
  *
- * @param setup - The source's name; whether only this computer may call it; the pattern every address must match, when not any safe slash-led path; the repo's root when not the one found from the working directory; and the HTTP server to register, when Vite runs in middleware mode and has none of its own
+ * @param setup - The source's name; whether only this computer may call it; the pattern every address must match, when not any safe slash-led path; the repo's root when not the one found from the working directory; the HTTP server to register, when Vite runs in middleware mode and has none of its own; and `filesFrom`, the folder the browser's file paths are relative to when not the repo's root, which the plugin turns them to
  * @returns The plugin, whose routes run in the dev server only
  */
 export function commentsPlugin({
@@ -35,12 +35,15 @@ export function commentsPlugin({
   addressPattern,
   repoDir = findRepoDir(),
   httpServer,
+  filesFrom = repoDir,
 } = {}) {
   const folder = commentsFolder(source, repoDir);
   const isAddress = addressPattern
     ? (address) => addressPattern.test(address)
     : isSafeAddress;
-  const routes = buildRoutes({ folder, isAddress, repoDir });
+  const toRepoFile = (file) =>
+    file ? relative(repoDir, resolve(filesFrom, file)) : file;
+  const routes = buildRoutes({ folder, isAddress, repoDir, toRepoFile });
   return {
     name: `comments:${source}`,
     apply: 'serve',
@@ -85,10 +88,10 @@ const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 /**
  * Maps each address the overlay and channel call to what answers it.
  *
- * @param setup - The comments folder, the address check and the repo root
+ * @param setup - The comments folder, the address check, the repo root and the turn of a browser file path into one from the root
  * @returns Each route, by its pathname
  */
-function buildRoutes({ folder, isAddress, repoDir }) {
+function buildRoutes({ folder, isAddress, repoDir, toRepoFile }) {
   const optionsFile = optionsFileOf(repoDir);
   const answerSessions = async (request, response, url) =>
     reply(response, await answerSessionsApi(request, url.pathname));
@@ -96,7 +99,12 @@ function buildRoutes({ folder, isAddress, repoDir }) {
     '/_/api/comments': async (request, response, url) =>
       reply(
         response,
-        await answerCommentsIn(request, url, { folder, isAddress, repoDir }),
+        await answerCommentsIn(request, url, {
+          folder,
+          isAddress,
+          repoDir,
+          toRepoFile,
+        }),
       ),
     '/_/api/options': async (request, response) =>
       reply(response, await answerOptions(request, optionsFile)),
@@ -150,12 +158,17 @@ function isFromThisComputer(request) {
  *
  * @param request - The incoming request
  * @param url - The parsed request URL
- * @param setup - The comments folder, the address check and the repo root
+ * @param setup - The comments folder, the address check, the repo root and the turn of a browser file path into one from the root
  * @returns The HTTP status and the JSON body
  */
-function answerCommentsIn(request, url, { folder, isAddress, repoDir }) {
+function answerCommentsIn(
+  request,
+  url,
+  { folder, isAddress, repoDir, toRepoFile },
+) {
   return answerComments(request, url, {
     folder,
+    toFile: toRepoFile,
     lookUpAddress: (address) => (isAddress(address) ? {} : null),
     onAdded: (address, comment) =>
       sendToConnectedSession(

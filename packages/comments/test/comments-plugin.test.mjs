@@ -72,6 +72,25 @@ describe('commentsPlugin', () => {
     );
   });
 
+  it('saves a file the browser gives from another folder as one from the root', async () => {
+    const handle = serve({
+      source: 'storybook',
+      filesFrom: join(dir, 'packages/ui'),
+    });
+    const added = await call(handle, {
+      method: 'POST',
+      url: '/_/api/comments',
+      body: {
+        address: '/button--primary',
+        selector: 'b',
+        text: '',
+        note: 'x',
+        file: 'src/button.stories.tsx',
+      },
+    });
+    assert.equal(added.body.file, 'packages/ui/src/button.stories.tsx');
+  });
+
   it('saves the options in .comments/.local/options.json', async () => {
     const answer = await call(serve(), {
       method: 'PATCH',

@@ -68,7 +68,8 @@ Vite 8. In `storybook dev` only, never in `storybook build` or a Vitest run, it:
   computer only;
 - adds a decorator that shows the comments of the story being viewed, keyed by
   its id, such as `/components-button--variants`, and saves the story's file,
-  `parameters.fileName`, with each new comment. On docs pages the bar hides.
+  `parameters.fileName`, with each new comment, as a path from the repo's root
+  even when Storybook runs in a sub-folder. On docs pages the bar hides.
 
 Each story's comments are saved as
 `.comments/storybook/<story id>.comments.json`.
@@ -151,11 +152,13 @@ Each page's comments are saved at the path its address names, such as
 
 ### The plugin's options
 
-`commentsPlugin({ source, loopbackOnly, addressPattern, repoDir })`, each
-optional:
+`commentsPlugin({ source, loopbackOnly, addressPattern, repoDir, httpServer, filesFrom })`,
+each optional:
 
 - `source`: the folder under `.comments/` the comments go in, and the name the
-  channel gives them. Defaults to `app`.
+  channel gives them. Defaults to `app`. The channel finds one running server
+  per source, so give each app in a repo its own, such as `web` and `admin`:
+  lower-case letters, digits and dashes, starting with a letter.
 - `loopbackOnly`: when true, only this computer may call the routes. Use it
   whenever the dev server listens on your network, because a comment becomes an
   instruction to a session that can edit files. Defaults to false.
@@ -165,6 +168,12 @@ optional:
 - `repoDir`: the repo's root, which holds `.comments/` and which file paths sent
   to Claude are relative to. Defaults to the root found from the working
   directory.
+- `httpServer`: the Node HTTP server to list in the registry. Vite's own is
+  found by itself, and so is the one Storybook passes. Pass yours when the app
+  runs Vite in middleware mode inside its own server, such as Express, or the
+  channel won't find it.
+- `filesFrom`: the folder the `file` paths `resolvePage` gives are relative to,
+  when not the repo's root. The plugin saves them from the root.
 
 The plugin works out its comments folder, the options file and the registry from
 `.comments/` by itself. It answers `/_/api/comments`, `/_/api/options`,

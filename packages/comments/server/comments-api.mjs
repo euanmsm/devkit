@@ -51,13 +51,13 @@ export function answerCommentsApi(
  *
  * @param request - The incoming request
  * @param url - The parsed request URL
- * @param setup - The comments folder; the check an address exists, returning what it found or null; optionally `fileOf(found)`, the repo-relative file saved with a new comment the browser sent none for; and what runs after an add
+ * @param setup - The comments folder; the check an address exists, returning what it found or null; optionally `fileOf(found)`, the repo-relative file saved with a new comment the browser sent none for; optionally `toFile(file)`, turning a file the browser sent into the one saved; and what runs after an add
  * @returns The HTTP status and the JSON body, with no body for a delete
  */
 export async function answerComments(
   request,
   url,
-  { folder, lookUpAddress, fileOf, onAdded },
+  { folder, lookUpAddress, fileOf, toFile, onAdded },
 ) {
   const handler = COMMENT_HANDLERS[request.method ?? ''];
   if (!handler) return { status: 405, body: { error: 'method_not_allowed' } };
@@ -66,7 +66,10 @@ export async function answerComments(
   const address = String(input.address ?? '');
   const found = lookUpAddress(address);
   if (!found) return { status: 404, body: { error: 'address_not_found' } };
-  const file = typeof input.file === 'string' ? input.file : fileOf?.(found);
+  const file =
+    typeof input.file === 'string'
+      ? (toFile?.(input.file) ?? input.file)
+      : fileOf?.(found);
   const answer = runHandler(handler, { ...input, address, file }, folder);
   if (request.method === 'POST' && answer.status === 201) {
     onAdded?.(address, answer.body, found);

@@ -20,7 +20,9 @@ export const PREVIEW_FILE = fileURLToPath(
 );
 
 /**
- * Adds the comments plugin to Storybook's Vite config in the dev server.
+ * Adds the comments plugin to Storybook's Vite config in the dev server. A
+ * story's `fileName` is relative to the folder Storybook runs in, which the
+ * plugin turns into a path from the repo's root.
  *
  * @param config - The Vite config Storybook built
  * @param options - Storybook's options, with `configType` and `configDir`
@@ -33,6 +35,7 @@ export async function viteFinal(config, options) {
     loopbackOnly: true,
     addressPattern: STORY_ADDRESS,
     repoDir: findRepoDir(options?.configDir ?? process.cwd()),
+    filesFrom: process.cwd(),
     httpServer: config.server?.ws?.server ?? config.server?.hmr?.server,
   });
   return { ...config, plugins: [...(config.plugins ?? []), plugin] };
