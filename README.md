@@ -20,7 +20,6 @@ developing.
 | [`@euanmsm/vouch`](packages/vouch)         | Lets named packages run install scripts while blocking everyone else                    |
 | [`@euanmsm/crib`](packages/crib)           | Terminal cheat sheets for everyday CLIs, plus short courses with practice               |
 | [`@euanmsm/mockups`](packages/mockups)     | Page mockups in the app's real styles, with browser comments that reach Claude Code     |
-| [`@euanmsm/skills`](packages/skills)       | Writes shared Claude Code skills into a repository from one config file                 |
 | [`@euanmsm/dead-code`](packages/dead-code) | Finds dead code with knip, sets known false positives apart, and checks just a branch   |
 | [`@euanmsm/devkit-core`](packages/core)    | Config loading the others share. Not useful on its own                                  |
 
