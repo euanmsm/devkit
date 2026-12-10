@@ -12,6 +12,7 @@ import {
   showAddress,
   startEmbeddedOverlay,
 } from '../overlay/embed.js';
+import { overlaySwitcher } from '../app/switch-overlay.js';
 
 /**
  * Shows the comments of the story being viewed. Switching story or view mode
@@ -22,7 +23,7 @@ import {
  * @returns The story, unchanged
  */
 export function withComments(Story, context) {
-  void showCommentsFor(context);
+  void switchTo(findPlace(context));
   return Story();
 }
 
@@ -31,22 +32,27 @@ export const decorators = [withComments];
 
 // ---- Helpers ----------------------------------------------------------------
 
+/** Shows a story's comments, or hides the bar; only the latest switch takes effect. */
+const switchTo = overlaySwitcher({
+  start: () =>
+    startEmbeddedOverlay({
+      noun: 'story',
+      listCommand: 'npm run comments',
+      appRoot: document.getElementById('storybook-root'),
+    }),
+  show: showAddress,
+  hide: hideOverlay,
+});
+
 /**
- * Switches the overlay to a story, or hides it on a docs page.
+ * Finds the place the overlay shows for a story: its id, with its file.
  *
  * @param context - The story's context
+ * @returns The address and the fields saved with each new comment, or null on a docs page
  */
-async function showCommentsFor(context) {
-  if (context.viewMode !== 'story') {
-    hideOverlay();
-    return;
-  }
-  await startEmbeddedOverlay({
-    noun: 'story',
-    listCommand: 'npm run comments',
-    appRoot: document.getElementById('storybook-root'),
-  });
-  await showAddress(`/${context.id}`, { file: storyFile(context) });
+function findPlace(context) {
+  if (context.viewMode !== 'story') return null;
+  return { address: `/${context.id}`, fields: { file: storyFile(context) } };
 }
 
 /**

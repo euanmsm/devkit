@@ -14,6 +14,7 @@ import {
   startEmbeddedOverlay,
 } from '../overlay/embed.js';
 import { followPages } from './follow-pages.js';
+import { overlaySwitcher } from './switch-overlay.js';
 
 /**
  * Shows the current page's comments, and switches page on every move.
@@ -26,32 +27,36 @@ export function startPageComments({
   appRoot = document.getElementById('root'),
   navigationEvents = [],
 }) {
+  const switchTo = overlaySwitcher({
+    start: () =>
+      startEmbeddedOverlay({
+        noun: 'page',
+        listCommand: 'npm run comments',
+        appRoot,
+      }),
+    show: showAddress,
+    hide: hideOverlay,
+  });
   return followPages({
     navigationEvents,
-    onChange: (pathname) =>
-      void showCommentsFor(pathname, resolvePage, appRoot),
+    onChange: (pathname) => void switchTo(findPlace(pathname, resolvePage)),
   });
 }
 
 // ---- Helpers ----------------------------------------------------------------
 
 /**
- * Switches the overlay to the page at a path, or hides it where there is none.
+ * Finds the place the overlay shows for a path: the page's address and file.
  *
  * @param pathname - The path, such as `/classes/1`
  * @param resolvePage - Finds the page's address and file
- * @param appRoot - The element the app renders into
+ * @returns The address and the fields saved with each new comment, or null where the bar hides
  */
-async function showCommentsFor(pathname, resolvePage, appRoot) {
+function findPlace(pathname, resolvePage) {
   const page = resolvePage(pathname);
-  if (!page) {
-    hideOverlay();
-    return;
-  }
-  await startEmbeddedOverlay({
-    noun: 'page',
-    listCommand: 'npm run comments',
-    appRoot,
-  });
-  await showAddress(page.address, page.file ? { file: page.file } : {});
+  if (!page) return null;
+  return {
+    address: page.address,
+    fields: page.file ? { file: page.file } : {},
+  };
 }
