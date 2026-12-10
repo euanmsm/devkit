@@ -1,0 +1,82 @@
+/* The base of a page the package draws itself, such as the mockups canvas,
+   never a host's page: the colour scheme, border-box sizing, a page that fills
+   the window, the body's and headings' fonts and colours, the pointer over
+   anything clickable, and thin scroll bars. A copy of the design system's
+   base.css and scrollbar.css on the `--mk-` tokens. Link it after ui.css. */
+
+/* Follows the system's light or dark mode, unless data-theme pins one. */
+:root {
+  color-scheme: light dark;
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+body {
+  font-family: var(--mk-font-sans);
+  font-size: var(--mk-text-ui);
+  color: var(--mk-ink);
+  background: var(--mk-paper);
+  -webkit-font-smoothing: antialiased;
+}
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: var(--mk-font-heading);
+}
+button,
+[role='button'] {
+  cursor: pointer;
+}
+button:disabled,
+[role='button'][aria-disabled='true'] {
+  cursor: not-allowed;
+}
+
+/* Scroll bars: a thin rounded thumb in see-through ink, a step stronger under
+   the mouse, on an invisible track with no arrows. */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+  background: transparent;
+}
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+::-webkit-scrollbar-button {
+  display: none;
+}
+::-webkit-scrollbar-thumb {
+  min-height: var(--mk-space-6);
+  min-width: var(--mk-space-6);
+  border: 2px solid transparent;
+  border-radius: var(--mk-radius-xl);
+  background: var(--mk-scrollbar) padding-box;
+}
+::-webkit-scrollbar-thumb:hover,
+::-webkit-scrollbar-thumb:active {
+  background-color: var(--mk-scrollbar-hover);
+}
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--mk-scrollbar) transparent;
+  }
+}
