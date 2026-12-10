@@ -6,7 +6,7 @@
 // component CSS, the boards, comments, options and sessions APIs, live-reload
 // events, and the held-open streams Claude sessions listen on. Comments save
 // under `.comments/mockups/`, and the running server registers itself in
-// `.comments/.local/servers.json` so the comments channel finds it.
+// `.comments/.local/servers/` so the comments channel finds it.
 
 import { existsSync, mkdirSync, readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';

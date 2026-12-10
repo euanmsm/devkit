@@ -5,8 +5,8 @@
 // MCP channel server, run as `comments channel`, that registers a Claude Code
 // session with every running server answering the comment overlay, and turns
 // each comment it is sent into a channel message. It finds the servers in
-// `.comments/.local/servers.json`, holds one listen stream open for each live
-// one, and follows the file as servers start and stop.
+// `.comments/.local/servers/`, holds one listen stream open for each live
+// one, and follows the folder as servers start and stop.
 
 import { spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
@@ -15,7 +15,11 @@ import { basename, posix, relative, sep } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
-import { localDir, readConfig, sourceHint } from '../server/comments-root.mjs';
+import {
+  readConfig,
+  registryDirOf,
+  sourceHint,
+} from '../server/comments-root.mjs';
 import { liveServers } from '../server/registry.mjs';
 import { findRepoDir, loadRepoEnv, takeRootOption } from '../server/repo.mjs';
 
@@ -84,7 +88,7 @@ export async function startChannel({
 
 /**
  * Keeps one connection open for each live registered server: connects to new
- * ones and aborts those that have gone, whenever the registry changes and
+ * ones and aborts those that have gone, whenever the registry's folder changes and
  * every two seconds, which also notices a server whose process died.
  *
  * @param repoDir - The repo's root
@@ -110,7 +114,7 @@ export function followServers(repoDir, connect, intervalMs = RETRY_MS) {
       connect(entry, controller.signal);
     }
   };
-  const watcher = watchFolder(localDir(repoDir), sync);
+  const watcher = watchFolder(registryDirOf(repoDir), sync);
   const timer = setInterval(sync, intervalMs);
   timer.unref?.();
   sync();

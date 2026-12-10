@@ -227,8 +227,8 @@ npx comments resolve c_1a2b3c "Made it wider"      # resolve one
 
 A Claude Code session can also receive each new comment as you save it, through
 the `comments` MCP server `init` adds to `.mcp.json`. The running mockups server
-lists itself in `.comments/.local/servers.json`, so the channel finds it without
-a port. The
+lists itself in `.comments/.local/servers/`, so the channel finds it without a
+port. The
 [setup guide](docs/setup.md#8-send-comments-straight-to-a-claude-session)
 explains the shell function that turns it on, and connecting a session.
 

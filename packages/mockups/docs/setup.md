@@ -106,7 +106,7 @@ MOCKUPS_PORT=6008
 ```
 
 The channel server in step 8 doesn't need the port: the running server lists
-itself in `.comments/.local/servers.json`, and the channel finds it there.
+itself in `.comments/.local/servers/`, and the channel finds it there.
 
 ## 5. Start the server
 
@@ -197,9 +197,9 @@ stops. Comments saved while nothing is connected wait for "pick up the mockup
 comments" as usual.
 
 The channel finds the mockups server on its own: the server lists itself in
-`.comments/.local/servers.json` while it runs. A board note reaches Claude with
-a reminder that its file is the board's `board.json`, which only
-`npm run boards` changes. The comments README covers the gotchas.
+`.comments/.local/servers/` while it runs. A board note reaches Claude with a
+reminder that its file is the board's `board.json`, which only `npm run boards`
+changes. The comments README covers the gotchas.
 
 ## 9. Optional: comments on Storybook and your app
 

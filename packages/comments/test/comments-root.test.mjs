@@ -16,7 +16,8 @@ import {
   listSources,
   optionsFileOf,
   readConfig,
-  registryFileOf,
+  registryDirOf,
+  serverFileOf,
   sourceHint,
 } from '../server/comments-root.mjs';
 
@@ -36,10 +37,12 @@ describe('the .comments folder', () => {
       optionsFileOf(dir),
       join(dir, '.comments/.local/options.json'),
     );
+    assert.equal(registryDirOf(dir), join(dir, '.comments/.local/servers'));
     assert.equal(
-      registryFileOf(dir),
-      join(dir, '.comments/.local/servers.json'),
+      serverFileOf('storybook', dir),
+      join(dir, '.comments/.local/servers/storybook.json'),
     );
+    assert.throws(() => serverFileOf('../up', dir), /Bad source/);
   });
 
   it('gives mockups the boards layout and every other source the plain one', () => {

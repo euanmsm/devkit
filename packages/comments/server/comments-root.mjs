@@ -10,7 +10,7 @@
 //     config.json            optional settings, tracked
 //     .gitignore             ignores `.local/`
 //     .local/options.json    the bar's saved choices, shared by every host
-//     .local/servers.json    the running servers, for the channel
+//     .local/servers/        the running servers, one `<source>.json` each
 //     <source>/...           each source's comments files
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -64,13 +64,36 @@ export function optionsFileOf(repoDir = findRepoDir()) {
 }
 
 /**
- * The registry of running servers.
+ * The registry of running servers: a folder with one file for each.
  *
  * @param repoDir - The repo's root, when not the one found from the working directory
- * @returns The file's absolute path
+ * @returns The folder's absolute path
  */
-export function registryFileOf(repoDir = findRepoDir()) {
-  return join(localDir(repoDir), 'servers.json');
+export function registryDirOf(repoDir = findRepoDir()) {
+  return join(localDir(repoDir), 'servers');
+}
+
+/**
+ * One source's file in the registry, which only that source's server writes.
+ *
+ * @param source - The source's name, such as `storybook`, `app` or `mockups`
+ * @param repoDir - The repo's root, when not the one found from the working directory
+ * @returns The file's absolute path
+ * @throws When the name is not a plain folder name
+ */
+export function serverFileOf(source, repoDir = findRepoDir()) {
+  if (!isSourceName(source)) throw new Error(`Bad source: "${source}"`);
+  return join(registryDirOf(repoDir), `${source}.json`);
+}
+
+/**
+ * Tells whether a name is a valid source's: lower-case letters, digits and dashes, starting with a letter.
+ *
+ * @param name - Any value
+ * @returns True for a valid source name
+ */
+export function isSourceName(name) {
+  return typeof name === 'string' && SOURCE_NAME.test(name);
 }
 
 /**

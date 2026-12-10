@@ -2,44 +2,50 @@
 // Registry
 // ============================================================================
 //
-// Keeps `.comments/.local/servers.json`, the list of running servers that
-// answer the overlay, so the channel can find them without port variables:
+// Keeps `.comments/.local/servers/`, the running servers that answer the
+// overlay, so the channel can find them without port variables. Each server
+// has its own file, named after its source:
 //
-//   { "<source>": { "port": 6006, "pid": 1234, "started": "<ISO>" } }
+//   .comments/.local/servers/<source>.json   { "port": 6006, "pid": 1234, "started": "<ISO>" }
 //
-// A server adds its entry once it listens and removes it when it closes or its
-// process exits. Every write merges with the file and goes through a
-// temporary file and a rename. Entries whose process is gone count as absent.
+// A server writes only its own file, through a temporary file and a rename,
+// once it listens, and deletes it when it closes or its process exits, while
+// it still names that process. No server reads and rewrites another's entry,
+// so servers starting or stopping together never lose one another's changes.
+// Readers list the folder and skip unreadable files and gone processes.
 
 import { randomBytes } from 'node:crypto';
 import {
   existsSync,
   mkdirSync,
+  readdirSync,
   readFileSync,
   renameSync,
+  rmSync,
   writeFileSync,
 } from 'node:fs';
-import { basename, dirname, join } from 'node:path';
-import { registryFileOf } from './comments-root.mjs';
+import { join } from 'node:path';
+import { isSourceName, registryDirOf, serverFileOf } from './comments-root.mjs';
 import { findRepoDir } from './repo.mjs';
 
 /**
- * Reads the registry as saved, dead entries included.
+ * Reads the registry: each live server's entry, by source.
  *
  * @param repoDir - The repo's root, when not the one found from the working directory
- * @returns Each source's entry, or an empty object when the file is missing or unreadable
+ * @returns Each source's entry, leaving out unreadable files and gone processes, or an empty object when the folder is missing
  */
 export function readRegistry(repoDir = findRepoDir()) {
-  const file = registryFileOf(repoDir);
-  if (!existsSync(file)) return {};
-  try {
-    const value = JSON.parse(readFileSync(file, 'utf8'));
-    return value && typeof value === 'object' && !Array.isArray(value)
-      ? value
-      : {};
-  } catch {
-    return {};
+  const dir = registryDirOf(repoDir);
+  if (!existsSync(dir)) return {};
+  const registry = {};
+  for (const name of readdirSync(dir).sort()) {
+    if (!name.endsWith(ENTRY_EXTENSION)) continue;
+    const source = name.slice(0, -ENTRY_EXTENSION.length);
+    if (!isSourceName(source)) continue;
+    const entry = readEntry(join(dir, name));
+    if (isLiveEntry(entry)) registry[source] = entry;
   }
+  return registry;
 }
 
 /**
@@ -50,32 +56,37 @@ export function readRegistry(repoDir = findRepoDir()) {
  */
 export function liveServers(repoDir = findRepoDir()) {
   return Object.entries(readRegistry(repoDir))
-    .filter(([, entry]) => isLiveEntry(entry))
     .map(([source, entry]) => ({ source, ...entry }))
     .sort((a, b) => a.source.localeCompare(b.source));
 }
 
 /**
- * Adds or replaces a source's entry, dropping entries whose process is gone.
+ * Writes a source's own file, replacing whatever it held.
  *
  * @param entry - The source, the port it listens on, and the process's id when not this one
  * @param repoDir - The repo's root, when not the one found from the working directory
  * @returns The saved entry
+ * @throws When the source is not a valid source name
  */
 export function registerServer(
   { source, port, pid = process.pid },
   repoDir = findRepoDir(),
 ) {
+  const file = serverFileOf(source, repoDir);
   const entry = { port, pid, started: new Date().toISOString() };
-  const live = Object.entries(readRegistry(repoDir)).filter(([, each]) =>
-    isLiveEntry(each),
+  mkdirSync(registryDirOf(repoDir), { recursive: true });
+  const temporary = join(
+    registryDirOf(repoDir),
+    `.${source}.${process.pid}.${randomBytes(4).toString('hex')}.tmp`,
   );
-  writeRegistry(repoDir, { ...Object.fromEntries(live), [source]: entry });
+  writeFileSync(temporary, `${JSON.stringify(entry, null, 2)}\n`);
+  renameSync(temporary, file);
   return entry;
 }
 
 /**
- * Removes a source's entry, only while it still names this process.
+ * Deletes a source's file, only while it still names this process. Runs
+ * synchronously, so it works from an `exit` handler.
  *
  * @param source - The source's name
  * @param repoDir - The repo's root, when not the one found from the working directory
@@ -87,10 +98,10 @@ export function unregisterServer(
   repoDir = findRepoDir(),
   pid = process.pid,
 ) {
-  const registry = readRegistry(repoDir);
-  if (registry[source]?.pid !== pid) return false;
-  const { [source]: _removed, ...rest } = registry;
-  writeRegistry(repoDir, rest);
+  if (!isSourceName(source)) return false;
+  const file = serverFileOf(source, repoDir);
+  if (readEntry(file)?.pid !== pid) return false;
+  rmSync(file, { force: true });
   return true;
 }
 
@@ -157,6 +168,9 @@ export function isRunning(pid) {
 
 // ---- Helpers ----------------------------------------------------------------
 
+/** The ending of each server's file in the registry folder. */
+const ENTRY_EXTENSION = '.json';
+
 /** The signals that stop a dev server. */
 const SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP'];
 
@@ -186,18 +200,18 @@ function isLiveEntry(entry) {
 }
 
 /**
- * Writes the registry through a temporary file and a rename.
+ * Reads one server's file.
  *
- * @param repoDir - The repo's root
- * @param registry - Each source's entry
+ * @param file - The file's path
+ * @returns The entry, or null when the file is missing, unreadable or not an object
  */
-function writeRegistry(repoDir, registry) {
-  const file = registryFileOf(repoDir);
-  mkdirSync(dirname(file), { recursive: true });
-  const temporary = join(
-    dirname(file),
-    `.${basename(file)}.${process.pid}.${randomBytes(4).toString('hex')}.tmp`,
-  );
-  writeFileSync(temporary, `${JSON.stringify(registry, null, 2)}\n`);
-  renameSync(temporary, file);
+function readEntry(file) {
+  try {
+    const value = JSON.parse(readFileSync(file, 'utf8'));
+    return value && typeof value === 'object' && !Array.isArray(value)
+      ? value
+      : null;
+  } catch {
+    return null;
+  }
 }

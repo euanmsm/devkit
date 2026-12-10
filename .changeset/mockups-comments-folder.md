@@ -17,8 +17,8 @@ breaking change.
   `.comments/.local/options.json`, shared with the comment bar on Storybook and
   apps. `.mockups/.local/` and `.mockups/.gitignore` are no longer used.
 - **The channel finds the server.** `mockups dev` lists itself in
-  `.comments/.local/servers.json` while it runs, so the `comments` channel needs
-  no port variable. Board notes reach Claude with a reminder to change the board
+  `.comments/.local/servers/` while it runs, so the `comments` channel needs no
+  port variable. Board notes reach Claude with a reminder to change the board
   with `npm run boards`.
 - **Commands.** `npm run comments` lists every open comment, and
   `npx comments resolve <id> "<what changed>"` resolves one. The

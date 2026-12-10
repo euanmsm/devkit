@@ -245,7 +245,7 @@ describe('followServers', () => {
         connected.map(({ entry }) => entry.source),
         ['app'],
       );
-      writeFileSync(join(dir, '.comments/.local/servers.json'), '{}');
+      rmSync(join(dir, '.comments/.local/servers/app.json'));
       await waitFor(() => connected[0].signal.aborted);
       registerServer({ source: 'storybook', port: 6006 }, dir);
       await waitFor(() => connected.length === 2);

@@ -301,18 +301,22 @@ Gotchas:
 ### How the channel finds the dev servers
 
 Every server that answers the overlay, Storybook, an app's dev server or the
-mockups server, writes its entry in `.comments/.local/servers.json` once it
-listens, at the port it actually got, and removes it when it stops:
+mockups server, writes its own file in `.comments/.local/servers/` once it
+listens, named after its source, with the port it actually got. This is
+`.comments/.local/servers/storybook.json`:
 
 ```json
-{
-  "storybook": { "port": 6006, "pid": 1234, "started": "2026-12-10T09:00:00Z" }
-}
+{ "port": 6006, "pid": 1234, "started": "2026-12-10T09:00:00Z" }
 ```
 
-The channel reads the file, holds one connection open to each server whose
-process still runs, and follows the file as servers start and stop. There are no
-port variables to set.
+It deletes the file when it stops, if the file still names its process. No
+server touches another's file, so servers starting or stopping together, as
+Ctrl-C stops them, never lose or leave behind an entry.
+
+The channel lists the folder, holds one connection open to each server whose
+process still runs, and follows the folder as servers start and stop. It skips
+files it can't read and servers whose process has gone, such as one that was
+killed outright. There are no port variables to set.
 
 ## The `.comments/` folder
 
@@ -322,7 +326,7 @@ port variables to set.
   .gitignore              ignores .local/
   .local/
     options.json          the bar's saved choices, shared by every host
-    servers.json          the running dev servers
+    servers/<source>.json the running dev servers, one file each
   storybook/<story id>.comments.json
   app/<route segments>.comments.json
   mockups/<board>/<frame>.comments.json
@@ -363,9 +367,10 @@ it. Unknown keys are ignored.
 server that is not Vite, such as the mockups server:
 
 - **The folder**: `commentsRoot`, `commentsFolder(source)`, `listSources`,
-  `localDir`, `optionsFileOf`, `registryFileOf`, `configFileOf`, `readConfig`,
-  `sourceHint`, `DEFAULT_CONFIG` and `COMMENTS_DIR_NAME`. Each takes the repo's
-  root last, defaulting to the one found from the working directory.
+  `localDir`, `optionsFileOf`, `registryDirOf`, `serverFileOf(source)`,
+  `isSourceName`, `configFileOf`, `readConfig`, `sourceHint`, `DEFAULT_CONFIG`
+  and `COMMENTS_DIR_NAME`. Each takes the repo's root last, defaulting to the
+  one found from the working directory.
 - **The store**: `readComments`, `addComment`, `updateComment`, `deleteComment`,
   `resolveComment`, `listOpenComments` and `addressOfCommentsFile`, each taking
   a folder from `commentsFolder`, `plainFolder(dir)` or `boardsFolder(dir)`.

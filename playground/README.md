@@ -52,7 +52,7 @@ npm run play:reset
 
 It restores the seeded comments and deletes any new comment files, touching
 nothing outside `playground/.comments/`. It leaves `.comments/.local/`, the
-bar's saved choices and the running servers, alone.
+bar's saved choices and the running servers' files, alone.
 
 ## Testing the channel
 

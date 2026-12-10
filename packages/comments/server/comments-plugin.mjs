@@ -5,7 +5,7 @@
 // Builds the Vite plugin that answers the comment overlay and Claude sessions
 // inside a dev server, saving comments under `.comments/<source>/`, sharing
 // the options in `.comments/.local/options.json`, and registering the server
-// in `.comments/.local/servers.json` for the channel to find. Storybook's
+// in `.comments/.local/servers/` for the channel to find. Storybook's
 // addon and an app's Vite config each make one.
 
 import { mkdirSync } from 'node:fs';

@@ -29,11 +29,13 @@ export {
   commentsRoot,
   configFileOf,
   DEFAULT_CONFIG,
+  isSourceName,
   listSources,
   localDir,
   optionsFileOf,
   readConfig,
-  registryFileOf,
+  registryDirOf,
+  serverFileOf,
   sourceHint,
 } from './comments-root.mjs';
 export {

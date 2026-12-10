@@ -15,10 +15,11 @@ host is wired in without glue files. This is a breaking change.
 - **One command.** The `comments` bin lists (`npm run comments`), resolves
   (`comments resolve <id> "<what changed>"`), sets a repo up (`comments init`)
   and runs the channel (`comments channel`).
-- **The channel finds servers by itself.** Each dev server registers in
-  `.comments/.local/servers.json`, so no port variables are needed. The MCP
-  server is now named `comments`, its gate is `COMMENTS_CHANNEL=1`, and its
-  instructions are generic, with per-source hints from the config.
+- **The channel finds servers by itself.** Each dev server registers in its own
+  file, `.comments/.local/servers/<source>.json`, so no port variables are
+  needed, and servers starting or stopping together never clobber each other.
+  The MCP server is now named `comments`, its gate is `COMMENTS_CHANNEL=1`, and
+  its instructions are generic, with per-source hints from the config.
 - **A sub-folder can have its own.** Every part uses the nearest folder with a
   `.comments/config.json`, else the repo's root, so mockups and `comments` agree
   on the folder. `comments init` sets up the nearest folder with a

@@ -32,7 +32,7 @@ as well as the mockups server.
 Canvas or toolbar ──PUT /_/api/sessions/connected──▶ Mockups server
                   ◀──── `session` events on /_/events ──┘   │ lists itself in
                                                             │ .comments/.local/
-                                                            │ servers.json
+                                                            │ servers/mockups.json
                                                             │
                                                             │ held-open request,
                                                             │ one per session
@@ -60,14 +60,16 @@ Its MCP name is `comments`. It does three things:
   the open request as server-sent events, and the channel server passes each one
   on as a `notifications/claude/channel` notification.
 
-It finds the servers in `.comments/.local/servers.json`. Each dev server adds
-itself there when it starts listening, with its source, port and process ID, and
-takes itself off when it stops. The channel server watches that file and checks
-it every 2 seconds, so it connects to a server that starts after Claude, and
-drops one that stopped or whose process died. If a request fails or closes (the
-server restarted, say), it tries again every 2 seconds with the same ID. No port
-variables are needed, and because the file sits in each worktree's own
-`.comments/`, each worktree's sessions talk to that worktree's servers.
+It finds the servers in `.comments/.local/servers/`. Each dev server writes its
+own file there when it starts listening, `<source>.json` with its port and
+process ID, and deletes it when it stops. No server touches another's file, so
+servers stopping together leave nothing behind. The channel server watches that
+folder and checks it every 2 seconds, so it connects to a server that starts
+after Claude, and drops one that stopped or whose process died. If a request
+fails or closes (the server restarted, say), it tries again every 2 seconds with
+the same ID. No port variables are needed, and because the folder sits in each
+worktree's own `.comments/`, each worktree's sessions talk to that worktree's
+servers.
 
 The message Claude sees looks like this. `meta` keys become attributes on the
 tag, and may only use letters, digits and underscores:
@@ -81,12 +83,12 @@ Element: "Live tasks" (main > section:nth-of-type(2) > h2)
 </channel>
 ```
 
-`source` is the server's source in `servers.json`: `mockups`, `storybook` or
-`app`. `file` is relative to the repo's root. For a mockup, an address of
-`/<board>/<frame>` is a frame and `file` its HTML. An address of `/<board>` is a
-board note, `file` is the board's `board.json`, and the second line reads
-`Board note at x, y`. For Storybook, `file` is the story file. For the app,
-`address` is the page's route pattern and `file` its page file.
+`source` is the server's source, its file's name in `servers/`: `mockups`,
+`storybook` or `app`. `file` is relative to the repo's root. For a mockup, an
+address of `/<board>/<frame>` is a frame and `file` its HTML. An address of
+`/<board>` is a board note, `file` is the board's `board.json`, and the second
+line reads `Board note at x, y`. For Storybook, `file` is the story file. For
+the app, `address` is the page's route pattern and `file` its page file.
 
 A message can end with one more line, a hint on how to act on it. The mockups
 server sends one with each board note: the file is the board's `board.json`,

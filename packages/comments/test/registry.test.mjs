@@ -2,11 +2,12 @@
 // Registry Tests
 // ============================================================================
 //
-// Covers `.comments/.local/servers.json`: registering merges with what is
-// there and drops dead entries, removing only touches this process's own
-// entry, live servers leave out dead processes, and an HTTP server is
-// registered at its real port while it listens and removed when it stops,
-// a Ctrl-C included.
+// Covers `.comments/.local/servers/`: each server writes only its own file,
+// removing only touches a file naming this process, readers leave out
+// unreadable files and dead processes, an HTTP server is registered at its
+// real port while it listens and removed when it stops, a Ctrl-C included,
+// and many servers starting and stopping at once neither lose an entry nor
+// leave one behind.
 
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
@@ -15,6 +16,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
@@ -34,10 +36,15 @@ import {
 /** A process id that is never a running process. */
 const DEAD_PID = 2 ** 22 + 12345;
 
+/** How many servers start and stop together in the concurrency test. */
+const TOGETHER = 12;
+
 let dir = '';
+let serversDir = '';
 
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'comments-registry-'));
+  serversDir = join(dir, '.comments/.local/servers');
 });
 
 afterEach(() => {
@@ -45,24 +52,27 @@ afterEach(() => {
 });
 
 describe('the registry', () => {
-  it('reads as empty when missing or broken', () => {
+  it('reads as empty when missing, and skips broken and stray files', () => {
     assert.deepEqual(readRegistry(dir), {});
-    mkdirSync(join(dir, '.comments/.local'), { recursive: true });
-    writeFileSync(join(dir, '.comments/.local/servers.json'), '{nope');
+    writeEntry('app', '{nope');
+    writeEntry('web', '[1]');
+    mkdirSync(serversDir, { recursive: true });
+    writeFileSync(join(serversDir, '.app.1.ab.tmp'), '{}');
+    writeFileSync(join(serversDir, 'Bad Name.json'), '{}');
     assert.deepEqual(readRegistry(dir), {});
   });
 
-  it('merges a new entry with the live ones and drops the dead', () => {
-    registerServer({ source: 'storybook', port: 6006 }, dir);
-    writeRegistry({
-      ...readRegistry(dir),
-      app: { port: 5173, pid: DEAD_PID, started: 'then' },
-    });
+  it("writes each server's own file and leaves the others alone", () => {
+    const storybook = registerServer({ source: 'storybook', port: 6006 }, dir);
     registerServer({ source: 'mockups', port: 4100 }, dir);
-    assert.deepEqual(Object.keys(readRegistry(dir)).sort(), [
-      'mockups',
-      'storybook',
-    ]);
+    assert.deepEqual(listEntryFiles(), ['mockups.json', 'storybook.json']);
+    assert.deepEqual(readRegistry(dir).storybook, storybook);
+    assert.deepEqual(Object.keys(storybook).sort(), ['pid', 'port', 'started']);
+  });
+
+  it('refuses a source that is not a plain name', () => {
+    assert.throws(() => registerServer({ source: '../x', port: 1 }, dir));
+    assert.equal(unregisterServer('../x', dir), false);
   });
 
   it('removes only an entry naming this process', () => {
@@ -72,13 +82,13 @@ describe('the registry', () => {
     registerServer({ source: 'app', port: 5173 }, dir);
     assert.equal(unregisterServer('app', dir), true);
     assert.equal('app' in readRegistry(dir), false);
+    assert.deepEqual(listEntryFiles(), ['storybook.json']);
   });
 
   it('lists live servers only', () => {
-    writeRegistry({
-      app: { port: 5173, pid: DEAD_PID, started: 'then' },
-      storybook: { port: 6006, pid: process.pid, started: 'now' },
-    });
+    writeEntry('app', { port: 5173, pid: DEAD_PID, started: 'then' });
+    writeEntry('storybook', { port: 6006, pid: process.pid, started: 'now' });
+    assert.deepEqual(Object.keys(readRegistry(dir)), ['storybook']);
     assert.deepEqual(liveServers(dir), [
       { source: 'storybook', port: 6006, pid: process.pid, started: 'now' },
     ]);
@@ -175,17 +185,69 @@ describe('the registry', () => {
     assert.equal(signal, 'SIGINT');
     assert.deepEqual(readRegistry(dir), {});
   });
+
+  it('keeps every entry when many servers register at once, and none after they stop at once', async () => {
+    const sources = Array.from({ length: TOGETHER }, (_, i) => `server-${i}`);
+    const at = Date.now() + 1500;
+    const children = sources.map((source) => spawnServer(source, at));
+    await Promise.all(
+      children.map(
+        (child) => new Promise((resolve) => child.stdout.once('data', resolve)),
+      ),
+    );
+    const registry = readRegistry(dir);
+    assert.deepEqual(Object.keys(registry).sort(), [...sources].sort());
+    for (const [i, source] of sources.entries())
+      assert.equal(registry[source].pid, children[i].pid);
+    const exits = children.map((child) => once(child, 'exit'));
+    for (const child of children) child.kill('SIGINT');
+    for (const [, signal] of await Promise.all(exits))
+      assert.equal(signal, 'SIGINT');
+    assert.deepEqual(listEntryFiles(), []);
+    assert.deepEqual(readRegistry(dir), {});
+  });
 });
 
 /**
- * Writes the test's registry file as given.
+ * Writes one source's file in the test's registry as given.
  *
- * @param registry - Each source's entry
+ * @param source - The source's name
+ * @param entry - The entry, or raw text to write as is
  */
-function writeRegistry(registry) {
-  mkdirSync(join(dir, '.comments/.local'), { recursive: true });
+function writeEntry(source, entry) {
+  mkdirSync(serversDir, { recursive: true });
   writeFileSync(
-    join(dir, '.comments/.local/servers.json'),
-    JSON.stringify(registry),
+    join(serversDir, `${source}.json`),
+    typeof entry === 'string' ? entry : JSON.stringify(entry),
   );
+}
+
+/**
+ * Lists the files in the test's registry folder, temporary ones included.
+ *
+ * @returns The file names, sorted, or an empty list when the folder is missing
+ */
+function listEntryFiles() {
+  return existsSync(serversDir) ? readdirSync(serversDir).sort() : [];
+}
+
+/**
+ * Starts a Node process that registers an HTTP server as `source` at the time
+ * given, so many can register at the same moment, and prints once it listens.
+ *
+ * @param source - The source's name
+ * @param at - When to register, in milliseconds since the epoch
+ * @returns The child process
+ */
+function spawnServer(source, at) {
+  const registry = new URL('../server/registry.mjs', import.meta.url).href;
+  const script = `
+    import { createServer } from 'node:http';
+    import { registerWhenListening } from ${JSON.stringify(registry)};
+    while (Date.now() < ${at});
+    const http = createServer();
+    registerWhenListening(http, ${JSON.stringify(source)}, ${JSON.stringify(dir)});
+    http.listen(0, '127.0.0.1', () => console.log('listening'));
+  `;
+  return spawn(process.execPath, ['--input-type=module', '-e', script]);
 }

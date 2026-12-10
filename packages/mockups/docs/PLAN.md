@@ -249,7 +249,7 @@ component stylesheet. It:
   side, the app overlay bar's side and whether to show resolved comments.
   Nothing is saved in the browser. Each page it serves carries the saved theme
   on its `<html>` tag, so nothing flashes the wrong theme
-- Lists itself in `.comments/.local/servers.json` while it runs, so the
+- Lists itself in `.comments/.local/servers/mockups.json` while it runs, so the
   `comments` channel finds it. A server that `render` starts stays out of the
   list
 - Listens only on `127.0.0.1`, because a comment can become an instruction to a
@@ -391,9 +391,9 @@ and a frame and a section on one board can't share an id. `MOCKUPS_BOARDS_DIR`
 points the server and scripts at another boards folder, which the tests and the
 render command use.
 
-`.comments/.local/` holds `options.json`, the saved choices, and `servers.json`,
-the running servers the channel reads. `.comments/config.json`, which is
-optional, holds each source's hint for the channel.
+`.comments/.local/` holds `options.json`, the saved choices, and `servers/`, one
+file for each running server, which the channel reads. `.comments/config.json`,
+which is optional, holds each source's hint for the channel.
 
 ### board.json
 
