@@ -207,7 +207,10 @@ function commentsFileOf(address, folder) {
  * @returns True for a safe address of the right shape
  */
 function fitsLayout(segments, layout) {
-  if (segments.length === 0 || segments.includes('..')) return false;
+  if (segments.length === 0) return false;
+  if (segments.some((segment) => segment === '.' || segment === '..')) {
+    return false;
+  }
   if (layout === 'plain') return true;
   return segments.length <= 2 && segments[1] !== BOARD_NOTES;
 }

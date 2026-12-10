@@ -152,4 +152,13 @@ describe('a plain folder', () => {
       ['/classes/[classId]', '/components-button--variants'],
     );
   });
+
+  it('refuses `.` and `..` segments, which would save outside the folder', () => {
+    const folder = plainFolder(join(dir, 'app'));
+    const fields = { selector: 'h1', text: 'Home', note: 'Bold' };
+    for (const address of ['/.', '/..', '/a/../b', '/./a']) {
+      assert.throws(() => addComment(address, fields, folder), /Bad address/);
+    }
+    assert.equal(existsSync(join(dir, 'app.comments.json')), false);
+  });
 });
