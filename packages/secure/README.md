@@ -55,8 +55,7 @@ and into CI without `PRE_COMMIT`, where they scan everything.
 ## Configuring
 
 ```sh
-cp node_modules/@euanmsm/secure/secure.example.json \
-   .devkit/secure.json
+cp node_modules/@euanmsm/secure/secure.example.json secure.config.json
 ```
 
 | Setting                | Default                  | What it controls                                          |

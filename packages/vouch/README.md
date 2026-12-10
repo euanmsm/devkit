@@ -44,8 +44,7 @@ still runs.
 ## Configuring
 
 ```sh
-cp node_modules/@euanmsm/vouch/vouch.example.json \
-   .devkit/vouch.json
+cp node_modules/@euanmsm/vouch/vouch.example.json vouch.config.json
 ```
 
 ```json

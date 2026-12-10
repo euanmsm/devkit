@@ -22,7 +22,7 @@ describe('exit codes', () => {
   });
 
   test('2 for a config that does not validate', () => {
-    const root = makeRepo({ '.devkit/dead-code.json': { known: [{}] } });
+    const root = makeRepo({ 'dead-code.config.json': { known: [{}] } });
 
     const { status, out } = deadCode(root);
 
@@ -96,7 +96,7 @@ describe('--workspace', () => {
       },
       'packages/b/index.ts': 'export const b = 1;\n',
       'packages/b/stray.ts': 'export const s = 1;\n',
-      '.devkit/dead-code.json': { workspaces: ['packages/b'] },
+      'dead-code.config.json': { workspaces: ['packages/b'] },
     });
 
     const files = (args) =>
@@ -139,14 +139,14 @@ describe('dead-code init', () => {
 
     assert.equal(status, 0);
     const written = JSON.parse(
-      readFileSync(join(root, '.devkit/dead-code.json'), 'utf8'),
+      readFileSync(join(root, 'dead-code.config.json'), 'utf8'),
     );
     assert.ok(Array.isArray(written.known));
   });
 
   test('refuses to overwrite without --force', () => {
     const root = makeRepo();
-    write(join(root, '.devkit/dead-code.json'), { known: [] });
+    write(join(root, 'dead-code.config.json'), { known: [] });
 
     const refused = deadCode(root, ['init']);
     assert.equal(refused.status, 2);
@@ -154,7 +154,7 @@ describe('dead-code init', () => {
 
     assert.equal(deadCode(root, ['init', '--force']).status, 0);
     assert.notDeepEqual(
-      JSON.parse(readFileSync(join(root, '.devkit/dead-code.json'), 'utf8')),
+      JSON.parse(readFileSync(join(root, 'dead-code.config.json'), 'utf8')),
       { known: [] },
     );
   });

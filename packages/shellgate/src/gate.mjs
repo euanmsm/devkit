@@ -8,7 +8,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { isAbsolute, relative, resolve, sep } from 'node:path';
-import { repoRoot } from '@euanmsm/devkit-core';
+import { repoRoot } from './repo.mjs';
 
 // =============================================================================
 // Main Export

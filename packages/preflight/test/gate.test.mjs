@@ -194,9 +194,8 @@ describe('findAgentTranscript', () => {
 function makeRepo() {
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'preflight-')));
   mkdirSync(join(root, '.git'));
-  mkdirSync(join(root, '.devkit'));
   writeFileSync(
-    join(root, '.devkit', 'preflight.json'),
+    join(root, 'preflight.config.json'),
     JSON.stringify({
       ...MAP,
       tools: [{ pattern: '^mcp__linear__save_', skills: ['linear'] }],
@@ -287,12 +286,9 @@ describe('the hook across checkouts', () => {
   test('gates a nested worktree by its own map, not the session root', () => {
     const { root, transcript } = makeRepo();
     const worktree = join(root, '.claude', 'worktrees', 'w');
-    mkdirSync(join(worktree, '.devkit'), { recursive: true });
+    mkdirSync(worktree, { recursive: true });
     writeFileSync(join(worktree, '.git'), 'gitdir: elsewhere\n');
-    writeFileSync(
-      join(worktree, '.devkit', 'preflight.json'),
-      JSON.stringify(MAP),
-    );
+    writeFileSync(join(worktree, 'preflight.config.json'), JSON.stringify(MAP));
 
     const out = runHook(root, {
       tool_name: 'Write',
@@ -345,7 +341,7 @@ describe('the hook across checkouts', () => {
   test('gates a nested checkout without a map by the outer rule naming it', () => {
     const { root, transcript } = makeRepo();
     writeFileSync(
-      join(root, '.devkit', 'preflight.json'),
+      join(root, 'preflight.config.json'),
       JSON.stringify({
         ...MAP,
         primary: [
@@ -371,9 +367,9 @@ describe('the hook across checkouts', () => {
   test('falls back to the outer map when a nested one will not parse', () => {
     const { root, transcript } = makeRepo();
     const nested = join(root, 'src', 'vendor');
-    mkdirSync(join(nested, '.devkit'), { recursive: true });
+    mkdirSync(nested, { recursive: true });
     writeFileSync(join(nested, '.git'), 'gitdir: elsewhere\n');
-    writeFileSync(join(nested, '.devkit', 'preflight.json'), '{ nope');
+    writeFileSync(join(nested, 'preflight.config.json'), '{ nope');
 
     const out = runHook(root, {
       tool_name: 'Edit',

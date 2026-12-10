@@ -39,7 +39,7 @@ Then register it as a `PreToolUse` hook on Bash in `.claude/settings.json`:
 Point at the installed binary rather than `npx shellgate`. The hook runs before
 every Bash command, and starting through `npx` adds a delay to each one.
 
-There is no config file — nothing goes in `.devkit/`.
+There is no config file.
 
 ## What it blocks
 

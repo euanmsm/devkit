@@ -11,9 +11,9 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 
-import { compile, loadConfig, repoRoot } from '@euanmsm/devkit-core';
+import { compile, loadConfig, repoRoot } from './repo.mjs';
 
-const CONFIG_NAME = 'preflight.json';
+const CONFIG_NAME = 'preflight.config.json';
 
 /** Anything other than an explicit deny lets the tool call through. */
 function allow() {
@@ -258,6 +258,6 @@ export function main() {
       scope +
       `Load them, then make this call again:\n${calls}\n\n` +
       `These skills hold the conventions this call must follow. Do not work around this by ` +
-      `writing from memory. The mapping lives in .devkit/${CONFIG_NAME}.`,
+      `writing from memory. The mapping lives in ${CONFIG_NAME}.`,
   );
 }

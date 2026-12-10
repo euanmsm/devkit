@@ -7,7 +7,7 @@
 
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { describe, test } from 'node:test';
@@ -62,8 +62,7 @@ function fixture() {
   git(root, 'init', '-q', '.');
   git(root, 'config', 'user.email', 'test@example.com');
   git(root, 'config', 'user.name', 'Test');
-  mkdirSync(join(root, '.devkit'));
-  writeFileSync(join(root, '.devkit', 'terse.json'), '{}');
+  writeFileSync(join(root, 'terse.config.json'), '{}');
   writeFileSync(join(root, 'a.ts'), CLEAN);
   git(root, 'add', '-A');
   git(root, 'commit', '-qm', 'init');
@@ -223,7 +222,7 @@ describe('unreported', () => {
 describe('terse-watch', () => {
   test('exits cleanly when the config is malformed', () => {
     const root = fixture();
-    writeFileSync(join(root, '.devkit', 'terse.json'), '{bad');
+    writeFileSync(join(root, 'terse.config.json'), '{bad');
 
     const { status } = spawnSync(process.execPath, [BIN], {
       cwd: root,

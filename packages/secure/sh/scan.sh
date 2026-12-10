@@ -7,7 +7,7 @@
 # Called from the pre-commit hook alongside config.sh.
 #
 # Config comes from the wrapper in bin/security-scan.mjs, which reads
-# .devkit/secure.json and passes it in as DEVKIT_* variables.
+# secure.config.json and passes it in as DEVKIT_* variables.
 #
 # Tools
 # -----

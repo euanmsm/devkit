@@ -50,8 +50,7 @@ function hook(name, contents) {
 function edit(name, existing, toolInput) {
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'terse-')));
   mkdirSync(join(root, '.git'));
-  mkdirSync(join(root, '.devkit'));
-  writeFileSync(join(root, '.devkit', 'terse.json'), '{}');
+  writeFileSync(join(root, 'terse.config.json'), '{}');
   if (existing !== null) writeFileSync(join(root, name), existing);
 
   const payload = JSON.stringify({

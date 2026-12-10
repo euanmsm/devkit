@@ -4,9 +4,9 @@
 //
 // Checks every governed source file against the comment contract. Which rules
 // run, the caps they apply and the phrases they ban all come from
-// .devkit/terse.json. Findings carry the name of the rule they break.
+// terse.config.json. Findings carry the name of the rule they break.
 
-import { compile, loadConfig } from '@euanmsm/devkit-core';
+import { compile, loadConfig } from './repo.mjs';
 
 // ============================================================================
 // Config
@@ -144,7 +144,7 @@ const DEFAULTS = {
   ],
 };
 
-const FILE = loadConfig('terse.json', {}) ?? {};
+const FILE = loadConfig('terse.config.json', {}) ?? {};
 
 /** Every cap and switch in force, a repository's config over the defaults. */
 export const config = {

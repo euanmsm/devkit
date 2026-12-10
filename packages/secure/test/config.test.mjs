@@ -195,16 +195,19 @@ describe('launcher', () => {
 
   test('names the config file when a list field holds a string', () => {
     const root = repo({
-      '.devkit/secure.json': '{ "gitignoreRequired": ".env.local" }',
+      'secure.config.json': '{ "gitignoreRequired": ".env.local" }',
     });
     const { status, output } = launch(root);
 
     assert.equal(status, 1);
-    assert.match(output, /secure\.json: gitignoreRequired must be a list/);
+    assert.match(
+      output,
+      /secure\.config\.json: gitignoreRequired must be a list/,
+    );
   });
 
   test('rejects a config that is not an object', () => {
-    const root = repo({ '.devkit/secure.json': 'null' });
+    const root = repo({ 'secure.config.json': 'null' });
     const { status, output } = launch(root);
 
     assert.equal(status, 1);
@@ -212,7 +215,7 @@ describe('launcher', () => {
   });
 
   test('runs with the defaults when the config is a list', () => {
-    const root = repo({ '.devkit/secure.json': '[]' });
+    const root = repo({ 'secure.config.json': '[]' });
     const { status, output } = launch(root);
 
     assert.equal(status, 0, output);

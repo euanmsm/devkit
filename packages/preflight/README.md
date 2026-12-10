@@ -13,8 +13,7 @@ turns the conventions from something an agent might read into something it must.
 
 ```sh
 npm i -D @euanmsm/preflight
-mkdir -p .devkit
-cp node_modules/@euanmsm/preflight/preflight.example.json .devkit/preflight.json
+cp node_modules/@euanmsm/preflight/preflight.example.json preflight.config.json
 ```
 
 Then register it as a `PreToolUse` hook in `.claude/settings.json`:
@@ -42,7 +41,7 @@ fires. Keep the matcher and the rule's pattern in step.
 
 ## The map
 
-`.devkit/preflight.json` says which skills each path needs. Patterns are regular
+`preflight.config.json` says which skills each path needs. Patterns are regular
 expressions tested against the path relative to the repository root.
 
 ```json
@@ -64,7 +63,7 @@ A path no rule names requires nothing, so the gate is opt-in per directory.
 
 A file answers to the map of the checkout it sits in, not the one the session
 started in. A worktree or nested repository under your root follows its own
-`.devkit/preflight.json`. One without a map, or with one that will not parse,
+`preflight.config.json`. One without a map, or with one that will not parse,
 falls back to the nearest enclosing checkout that has one, and the path is
 matched from that checkout's root. `tools` rules are read the same way, starting
 from the session's working directory.

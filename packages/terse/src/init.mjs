@@ -2,15 +2,15 @@
 // Init
 // ============================================================================
 //
-// Writes a complete `.devkit/terse.json` into the repository — every rule and
+// Writes a complete `terse.config.json` into the repository — every rule and
 // every cap spelled out, so a reader edits what is in front of them rather than
 // discovering defaults in a README.
 
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { repoRoot } from '@euanmsm/devkit-core';
+import { repoRoot } from './repo.mjs';
 import { RULES, config } from './scanner.mjs';
-const CONFIG_NAME = 'terse.json';
+const CONFIG_NAME = 'terse.config.json';
 
 /**
  * Builds the config file's text, every rule and cap spelled out.
@@ -54,22 +54,18 @@ export function template() {
 
 /** Writes the config, refusing to overwrite one the repo already has. */
 export function main() {
-  const dir = join(repoRoot(), '.devkit');
-  const path = join(dir, CONFIG_NAME);
+  const path = join(repoRoot(), CONFIG_NAME);
 
   if (existsSync(path) && !process.argv.includes('--force')) {
     console.error(
-      `.devkit/${CONFIG_NAME} already exists. Pass --force to replace it, or edit it in place.`,
+      `${CONFIG_NAME} already exists. Pass --force to replace it, or edit it in place.`,
     );
     process.exit(1);
   }
 
-  mkdirSync(dir, { recursive: true });
   writeFileSync(path, template());
 
-  console.log(
-    `Wrote .devkit/${CONFIG_NAME} — every rule listed, all switched on.`,
-  );
+  console.log(`Wrote ${CONFIG_NAME} — every rule listed, all switched on.`);
   console.log(
     'Edit it to turn rules off, then run `terse scan` to check every file, or `terse` to check a branch.',
   );

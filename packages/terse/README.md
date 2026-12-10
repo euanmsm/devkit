@@ -17,7 +17,7 @@ added line pushes it over its cap, wherever in the block that line lands.
 
 ```sh
 npm i -D @euanmsm/terse
-npx terse-init   # writes .devkit/terse.json
+npx terse-init   # writes terse.config.json
 npx terse-docs   # writes the contract your agents read
 ```
 
@@ -153,7 +153,7 @@ README:
 npx terse-init
 ```
 
-That writes `.devkit/terse.json` with all sixteen rules listed and switched on.
+That writes `terse.config.json` with all sixteen rules listed and switched on.
 Turn one off by setting it to `false`:
 
 ```json
@@ -214,9 +214,9 @@ npx terse-docs
 
 It assembles one prose chunk per rule, including only the rules you have
 switched on, and writes the result to the path in `rulesDoc` (or
-`.devkit/comment-rules.md` if you have not set one). Caps are written into the
-prose as you configured them — set `commentMaxChars` to 140 and the document
-says "one sentence, one clause, 140 characters".
+`comment-rules.md` if you have not set one). Caps are written into the prose as
+you configured them — set `commentMaxChars` to 140 and the document says "one
+sentence, one clause, 140 characters".
 
 Switch a rule off and its section disappears. Switch off every rule in a section
 and the heading goes too. The document ends by naming which rules `terse`

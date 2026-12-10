@@ -9,7 +9,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve } from 'node:path';
 
-import { repoRoot } from '@euanmsm/devkit-core';
+import { repoRoot } from './repo.mjs';
 
 import { GUIDANCE, RULES, config, enabled, governs, scan } from './scanner.mjs';
 
@@ -56,7 +56,7 @@ function checkRule(name) {
       `No rule is called ${name}. The rules are: ${Object.keys(RULES).join(', ')}.`,
     );
   if (!enabled(name))
-    throw new Error(`${name} is switched off in .devkit/terse.json.`);
+    throw new Error(`${name} is switched off in terse.config.json.`);
   return name;
 }
 

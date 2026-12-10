@@ -5,7 +5,7 @@
 // Reads the command line and runs a whole-repo, path, branch, trace or init
 // command, returning the exit code.
 
-import { copyFileSync, existsSync, mkdirSync, statSync } from 'node:fs';
+import { copyFileSync, existsSync, statSync } from 'node:fs';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -49,7 +49,7 @@ Usage
                                   changes count. The base defaults to origin/HEAD,
                                   then origin/main, origin/master, main, master.
   dead-code why <file> [export]   Trace what imports a file, or one export in it
-  dead-code init [--force]        Write a starter .devkit/${CONFIG_NAME}
+  dead-code init [--force]        Write a starter ${CONFIG_NAME}
 
 Paths are tried against the current folder, then against the repository root.
 Every path printed is relative to the repository root. After --, every argument
@@ -69,7 +69,7 @@ Exit codes
   2  a usage error, knip could not run or reported errors, or why found no
      such export
 
-Known false positives live in .devkit/${CONFIG_NAME}, each with its reason.`;
+Known false positives live in ${CONFIG_NAME}, each with its reason.`;
 
 /**
  * Counts the edits between two short words.
@@ -185,20 +185,18 @@ function onlyOptions(command, values, allowed) {
  * @returns The exit code
  */
 function init(root, force) {
-  const dir = join(root, '.devkit');
-  const path = join(dir, CONFIG_NAME);
+  const path = join(root, CONFIG_NAME);
 
   if (existsSync(path) && !force) {
     console.error(
-      `.devkit/${CONFIG_NAME} already exists. Pass --force to replace it, or edit it in place.`,
+      `${CONFIG_NAME} already exists. Pass --force to replace it, or edit it in place.`,
     );
     return 2;
   }
 
-  mkdirSync(dir, { recursive: true });
   copyFileSync(EXAMPLE, path);
   console.log(
-    `Wrote .devkit/${CONFIG_NAME}. Replace the example known entries with this repository's own.`,
+    `Wrote ${CONFIG_NAME}. Replace the example known entries with this repository's own.`,
   );
   return 0;
 }

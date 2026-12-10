@@ -10,12 +10,12 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { repoRoot } from '@euanmsm/devkit-core';
+import { repoRoot } from './repo.mjs';
 
 import { ALL_RULES, RULES, config, enabled } from './scanner.mjs';
 
 const CHUNKS = join(dirname(fileURLToPath(import.meta.url)), '..', 'chunks');
-const DEFAULT_PATH = '.devkit/comment-rules.md';
+const DEFAULT_PATH = 'comment-rules.md';
 
 /** The order rules appear in, grouping size rules ahead of content rules. */
 const ORDER = [
@@ -292,12 +292,12 @@ export function main() {
     const current = existsSync(path) ? readFileSync(path, 'utf8') : null;
 
     if (current === built) {
-      console.log(`${target()} matches .devkit/terse.json.`);
+      console.log(`${target()} matches terse.config.json.`);
       return;
     }
 
     console.error(
-      `${target()} no longer matches .devkit/terse.json. Run \`terse-docs\` and commit the result.`,
+      `${target()} no longer matches terse.config.json. Run \`terse-docs\` and commit the result.`,
     );
     process.exit(1);
   }
@@ -305,5 +305,5 @@ export function main() {
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, built);
 
-  console.log(`Wrote ${target()} from .devkit/terse.json.`);
+  console.log(`Wrote ${target()} from terse.config.json.`);
 }

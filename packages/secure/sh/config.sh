@@ -7,7 +7,7 @@
 # Reusable by both the pre-commit hook and CI workflows.
 #
 # Config comes from the wrapper in bin/config-integrity.mjs, which reads
-# .devkit/secure.json and passes it in as DEVKIT_* variables.
+# secure.config.json and passes it in as DEVKIT_* variables.
 #
 # Checks
 # ------

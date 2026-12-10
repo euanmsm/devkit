@@ -1,10 +1,10 @@
 // ============================================================================
-// Devkit Core
+// Repository Root and Config
 // ============================================================================
 //
-// Finds the consuming repository's root and reads a tool's config file out of
-// it. Every devkit tool runs from inside node_modules, so neither can be
-// derived from the tool's own location.
+// Finds the consuming repository's root and reads this tool's config file out
+// of it. The tool runs from inside node_modules, so neither can be derived
+// from its own location.
 
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -29,16 +29,16 @@ export function repoRoot(start = process.cwd()) {
 }
 
 /**
- * Reads a tool's JSON config from the repository root.
+ * Reads a JSON config file from the repository root.
  *
- * @param name - Config file name, such as `preflight.json`
+ * @param name - Config file name, such as `preflight.config.json`
  * @param fallback - Value to return when the file is absent
  * @param root - Repository root, defaulting to a discovered one
  * @returns The parsed config, or the fallback
  * @throws When the file exists but does not parse
  */
 export function loadConfig(name, fallback = null, root = repoRoot()) {
-  const path = join(root, '.devkit', name);
+  const path = join(root, name);
   if (!existsSync(path)) return fallback;
 
   try {
@@ -66,7 +66,7 @@ export function compile(patterns = [], flags = '') {
       out.push(new RegExp(p, flags));
     } catch (error) {
       process.stderr.write(
-        `devkit: ignoring unusable pattern ${p} — ${error.message}\n`,
+        `preflight: ignoring unusable pattern ${p} — ${error.message}\n`,
       );
     }
   }
