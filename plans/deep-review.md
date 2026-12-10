@@ -1319,7 +1319,6 @@ followed by the marker on one of the first few lines, the same
 `opener + MARKER_TAG` shape that sync.mjs builds. A string literal containing
 the text should not match.
 
-
 ## Rejected claims
 
 Each of these was raised by a reviewer and then refuted by the skeptics.
