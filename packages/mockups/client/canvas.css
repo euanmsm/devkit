@@ -1,0 +1,224 @@
+/* The canvas: a window onto the world, dotted by a grid moving with the board
+   through --grid-x, --grid-y and --grid-size, where sections, frames with
+   their notes, and board note pins sit in canvas pixels. Strokes keep their width
+   by scaling with --inv, one over the zoom. Section headings scale with
+   --heading-scale, which stops growing far out so a heading fits the gap
+   above its section. Frame labels are fixed in canvas pixels. */
+.cv-viewport {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background-color: var(--mk-paper-2);
+  background-image: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--mk-ink) var(--grid-ink, 14%), transparent) 1px,
+    transparent 1.2px
+  );
+  background-position: var(--grid-x, 0) var(--grid-y, 0);
+  background-size: var(--grid-size, 24px) var(--grid-size, 24px);
+  cursor: default;
+  touch-action: none;
+  user-select: none;
+}
+.cv-viewport[data-space] {
+  cursor: grab;
+}
+.cv-viewport[data-panning] {
+  cursor: grabbing;
+}
+html[data-commenting] .cv-viewport {
+  cursor: crosshair;
+}
+.cv-world {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  isolation: isolate;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
+}
+.cv-viewport[data-moving] .cv-world {
+  will-change: transform;
+}
+.cv-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+.cv-layer > * {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+/* Sections. */
+.cv-section {
+  border: calc(1px * var(--inv, 1)) solid var(--mk-border);
+  border-radius: 16px;
+  background: var(--mk-paper);
+}
+.cv-section[data-selected] {
+  border-color: var(--cv-accent);
+  box-shadow: 0 0 0 calc(1px * var(--inv, 1)) var(--cv-accent);
+}
+.cv-section-head {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  display: grid;
+  gap: 2px;
+  width: max-content;
+  max-width: max(240px, calc(var(--w) * 1px / var(--heading-scale, 1)));
+  padding-bottom: var(--mk-space-4);
+  transform: scale(var(--heading-scale, 1));
+  transform-origin: 0 100%;
+}
+.cv-section-title {
+  font-family: var(--mk-font-heading);
+  font-size: var(--mk-text-h3);
+  font-weight: var(--mk-weight-semibold);
+  line-height: var(--mk-leading-h3);
+  color: var(--mk-ink);
+}
+.cv-section-desc {
+  color: var(--mk-ink-2);
+}
+.cv-section-desc:empty {
+  display: none;
+}
+
+/* Frames. */
+.cv-frame {
+  border-radius: 2px;
+  background: var(--mk-paper);
+  box-shadow:
+    0 0 0 calc(1px * var(--inv, 1))
+      color-mix(in srgb, var(--mk-ink) 10%, transparent),
+    0 2px 12px color-mix(in srgb, black 6%, transparent);
+}
+.cv-frame[data-selected] {
+  box-shadow: 0 0 0 calc(2px * var(--inv, 1)) var(--cv-accent);
+}
+.cv-frame:hover:not([data-selected]) {
+  box-shadow: 0 0 0 calc(1.5px * var(--inv, 1))
+    color-mix(in srgb, var(--cv-accent) 60%, transparent);
+}
+.cv-frame iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: var(--mk-paper);
+  pointer-events: none;
+}
+html[data-commenting] .cv-frame iframe,
+.cv-frame[data-entered] iframe {
+  pointer-events: auto;
+}
+.cv-viewport[data-space] .cv-frame iframe {
+  pointer-events: none;
+}
+/* An entered frame takes the wheel and clicks, ringed in a wide halo. */
+.cv-frame[data-entered] {
+  box-shadow:
+    0 0 0 calc(2px * var(--inv, 1)) var(--cv-accent),
+    0 0 0 calc(8px * var(--inv, 1))
+      color-mix(in srgb, var(--cv-accent) 25%, transparent);
+}
+/* A frame's notes, under its bottom-left corner and as wide as the frame. */
+.cv-frame-notes {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  width: 100%;
+  margin: 0;
+  padding-top: var(--mk-space-4);
+  color: var(--mk-ink-2);
+  font-size: var(--mk-text-h2);
+  line-height: var(--mk-leading-h2);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+/* A frame's title, route and description, stacked above its top-left corner
+   and no wider than the frame. */
+.cv-label {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  display: grid;
+  gap: 2px;
+  width: max-content;
+  max-width: calc(var(--w) * 1px);
+  padding-bottom: var(--mk-space-4);
+  color: var(--mk-ink-3);
+  font-size: var(--mk-text-h2);
+  line-height: var(--mk-leading-h2);
+}
+.cv-label-head {
+  display: flex;
+  align-items: center;
+  gap: var(--mk-space-3);
+  min-width: 0;
+  color: var(--mk-ink-2);
+  font-size: var(--mk-text-h1);
+  font-weight: var(--mk-weight-semibold);
+  line-height: var(--mk-leading-h1);
+}
+.cv-count[hidden] {
+  display: none;
+}
+.cv-label-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cv-frame[data-selected] .cv-label-head {
+  color: var(--cv-accent);
+}
+.cv-label-route {
+  font-family: var(--mk-font-mono);
+  color: var(--mk-ink-2);
+  overflow-wrap: anywhere;
+}
+.cv-label-desc {
+  margin: 0;
+}
+
+/* Text being edited in place. */
+[data-editing] {
+  outline: calc(2px * var(--inv, 1)) solid var(--cv-accent);
+  outline-offset: 2px;
+  border-radius: 2px;
+  cursor: text;
+  user-select: text;
+}
+
+/* Board note pins, a little larger than life when zoomed far out. */
+.cv-pin {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin: -28px 0 0;
+  padding: 0;
+  border: 2px solid white;
+  border-radius: 14px 14px 14px 2px;
+  background: var(--cv-comment);
+  color: white;
+  font: var(--mk-weight-semibold) 12px/1 var(--mk-font-sans);
+  box-shadow: 0 2px 8px color-mix(in srgb, black 20%, transparent);
+  transform: scale(max(1, calc(0.35 * var(--inv, 1))));
+  transform-origin: 0 100%;
+  cursor: pointer;
+}
+.cv-pin.resolved {
+  background: var(--mk-ink-3);
+  opacity: 0.7;
+}
+
+/* Previews on the index show the frames without their labels or notes. */
+.ix-preview :is(.cv-label, .cv-frame-notes, .cv-section-head) {
+  display: none;
+}

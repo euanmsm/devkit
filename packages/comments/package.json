@@ -1,0 +1,47 @@
+{
+  "name": "@euanmsm/comments",
+  "version": "0.0.0",
+  "description": "Leave comments on Storybook stories, app pages or mockups in the browser, and send them straight to a Claude Code session",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/euanmsm/devkit.git",
+    "directory": "packages/comments"
+  },
+  "bin": {
+    "comments-channel": "mcp/channel.mjs"
+  },
+  "exports": {
+    "./vite": "./server/comments-plugin.mjs",
+    "./cli": "./scripts/comments-cli.mjs",
+    "./class-names": "./server/class-names.mjs",
+    "./server": "./server/index.mjs",
+    "./overlay/*": "./overlay/*",
+    "./ui.css": "./ui/ui.css",
+    "./ui/*": "./ui/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "mcp",
+    "overlay",
+    "scripts",
+    "server",
+    "ui"
+  ],
+  "engines": {
+    "node": ">=22.11"
+  },
+  "dependencies": {
+    "@fontsource/roboto": "5.3.1",
+    "@modelcontextprotocol/sdk": "1.32.2"
+  },
+  "peerDependencies": {
+    "vite": "*"
+  },
+  "peerDependenciesMeta": {
+    "vite": {
+      "optional": true
+    }
+  }
+}

@@ -1,142 +1,102 @@
-/* The mockup index: a file tree of pages and states on the left, and a grid of
-   page cards with live thumbnails in the middle, in the framework's purple. */
-body {
-  --mk-accent: oklch(0.6 0.2 300);
-  display: grid;
-  grid-template-columns: 280px 1fr;
-  background: var(--paper-2);
-  line-height: var(--leading-ui);
+/* The index: every board as a card with a live preview of its canvas. */
+body.ix-page {
+  min-height: 100vh;
+  background: var(--mk-paper-2);
+  line-height: var(--mk-leading-ui);
 }
-
-/* The sidebar and its file tree. */
-.lib-side {
-  height: 100vh;
-  padding: var(--space-4) var(--space-2);
-  overflow: auto;
+.ix {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: var(--mk-space-12) var(--mk-space-8);
 }
-.lib-title {
-  padding: 0 var(--space-2) var(--space-3);
-  font-family: var(--font-heading);
-  font-size: var(--text-h3);
-  font-weight: var(--weight-semibold);
-}
-.tree {
-  font-family: var(--font-mono);
-  font-size: 12.5px;
-}
-.tree details > summary {
-  list-style: none;
-}
-.tree details > summary::-webkit-details-marker {
-  display: none;
-}
-.tree-row {
+.ix-head {
   display: flex;
-  align-items: center;
-  gap: 6px;
-  height: 24px;
-  padding: 0 var(--space-2);
-  border-radius: 4px;
-  color: var(--ink-2);
-  white-space: nowrap;
-  text-decoration: none;
-  cursor: pointer;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: var(--mk-space-8);
 }
-.tree-row:hover {
-  background: var(--hover);
+.ix-head h1 {
+  margin: 0 0 var(--mk-space-1);
+  font-family: var(--mk-font-heading);
+  font-size: var(--mk-text-h1);
+  line-height: var(--mk-leading-h1);
+  letter-spacing: var(--mk-tracking-h1);
 }
-.tree-row span:last-child {
-  overflow: hidden;
-  text-overflow: ellipsis;
+.ix-summary {
+  margin: 0;
+  color: var(--mk-ink-2);
 }
-.tree-folder {
-  color: var(--ink);
-}
-.tree-chev {
-  flex: none;
-  width: 10px;
-  color: var(--ink-3);
-  font-size: 9px;
-  transition: transform 80ms;
-}
-details:not([open]) > summary .tree-chev {
-  transform: rotate(-90deg);
-}
-.tree-icon {
-  flex: none;
-  width: 14px;
-  color: var(--ink-3);
-  text-align: center;
-}
-.tree-folder .tree-icon {
-  color: var(--mk-accent);
-}
-.tree-states {
-  margin-left: 14px;
-  padding-left: 6px;
-  border-left: 1px solid var(--border);
-}
-
-/* The main area and its page cards. */
-.lib-main {
-  height: calc(100vh - 2 * var(--space-2));
-  margin: var(--space-2) var(--space-2) var(--space-2) 0;
-  padding: var(--space-8);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--paper);
-  overflow: auto;
-}
-.lib-main h1 {
-  margin: 0 0 var(--space-1);
-  font-size: var(--text-h1);
-  line-height: var(--leading-h1);
-}
-.lib-summary {
-  margin: 0 0 var(--space-8);
-  color: var(--ink-2);
-}
-.lib-pages {
+.ix-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-  gap: var(--space-6) var(--space-4);
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: var(--mk-space-6);
 }
-.lib-card {
+.ix-card {
   display: grid;
   align-content: start;
-  gap: var(--space-2);
+  border: 1px solid var(--mk-border);
+  border-radius: var(--mk-radius-lg);
+  background: var(--mk-paper);
   color: inherit;
   text-decoration: none;
+  overflow: hidden;
+  transition:
+    box-shadow 120ms,
+    border-color 120ms;
 }
-.lib-thumb {
+.ix-card:hover {
+  border-color: color-mix(in srgb, var(--mk-primary) 50%, var(--mk-border));
+  box-shadow: 0 8px 24px color-mix(in srgb, black 8%, transparent);
+}
+.ix-preview {
   position: relative;
   aspect-ratio: 16 / 10;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
   overflow: hidden;
-  background: var(--paper-2);
-}
-.lib-thumb iframe {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 1440px;
-  height: 900px;
-  border: 0;
-  transform: scale(var(--thumb-scale, 0.25));
-  transform-origin: 0 0;
+  border-bottom: 1px solid var(--mk-border);
+  background-color: var(--mk-paper-2);
+  background-image: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--mk-ink) 12%, transparent) 1px,
+    transparent 1.2px
+  );
+  background-size: 16px 16px;
   pointer-events: none;
 }
-.lib-card:hover .lib-thumb {
-  outline: 2px solid var(--mk-accent);
-  outline-offset: 2px;
+.ix-meta {
+  display: grid;
+  gap: var(--mk-space-1);
+  padding: var(--mk-space-4);
 }
-.lib-card-path {
-  font-family: var(--font-mono);
-  font-size: 13px;
-  font-weight: var(--weight-medium);
+.ix-title {
+  margin: 0;
+  font-family: var(--mk-font-heading);
+  font-size: var(--mk-text-h3);
+  line-height: var(--mk-leading-h3);
 }
-.lib-card-states {
-  color: var(--ink-3);
-  font-size: var(--text-caption);
+.ix-desc {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  color: var(--mk-ink-2);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.ix-desc:empty {
+  display: none;
+}
+.ix-facts {
+  display: flex;
+  gap: var(--mk-space-3);
+  margin-top: var(--mk-space-1);
+  color: var(--mk-ink-3);
+  font-size: var(--mk-text-caption);
+}
+.ix-open {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mk-space-1);
+  color: var(--mk-note);
+}
+.ix-open[hidden] {
+  display: none;
 }

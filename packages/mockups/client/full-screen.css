@@ -1,0 +1,167 @@
+/* One frame filling the window below its header, the header built like the
+   canvas header across the top. */
+.cv-full {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: none;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+  background: var(--mk-paper-2);
+}
+html[data-full-screen] .cv-full {
+  display: grid;
+}
+html[data-full-screen] .cv-viewport {
+  visibility: hidden;
+}
+.cv-full-page {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: var(--mk-paper);
+}
+.cv-full-header {
+  position: static;
+}
+
+/* Where the frame sits: board, section and frame. */
+.cv-full-board {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 200px;
+  padding: 0 var(--mk-space-2);
+  overflow: hidden;
+  color: var(--mk-ink);
+  font-weight: var(--mk-weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cv-full-slash {
+  flex: none;
+  margin: 0 2px;
+  color: var(--mk-ink-3);
+}
+@media (max-width: 1400px) {
+  .cv-full-board,
+  .cv-full-board + .cv-full-slash {
+    display: none;
+  }
+}
+.cv-full-header .cv-header-btn[data-full='section'] {
+  max-width: 200px;
+}
+.cv-full-header .cv-header-btn[data-full='frame'] {
+  max-width: 260px;
+  color: var(--mk-ink);
+  font-weight: var(--mk-weight-medium);
+}
+.cv-full-section,
+.cv-full-frame {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Stepping through the board. */
+.cv-full-position {
+  flex: none;
+  min-width: 56px;
+  color: var(--mk-ink-3);
+  font-size: var(--mk-text-caption);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+/* The frame's route, description and notes. */
+.cv-full-info {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  gap: var(--mk-space-2);
+  min-width: 0;
+  padding-left: var(--mk-space-1);
+  white-space: nowrap;
+}
+.cv-full-route {
+  flex: none;
+  max-width: 60%;
+  overflow: hidden;
+  color: var(--mk-ink-2);
+  font-family: var(--mk-font-mono);
+  font-size: var(--mk-text-caption);
+  text-overflow: ellipsis;
+}
+.cv-full-desc {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--mk-ink-3);
+  font-size: var(--mk-text-caption);
+  text-overflow: ellipsis;
+}
+.cv-full-route:empty,
+.cv-full-desc:empty {
+  display: none;
+}
+.cv-full-info .cv-icon-btn {
+  flex: none;
+  margin-left: calc(-1 * var(--mk-space-1));
+}
+html[data-commenting] .cv-full-info {
+  display: none;
+}
+.cv-full-header .cv-hint {
+  flex: 0 1 auto;
+  margin-left: var(--mk-space-2);
+}
+
+/* The comment, theme and session buttons at the right end. */
+.cv-full-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+  padding-left: var(--mk-space-3);
+}
+.cv-full-actions .cv-session {
+  max-width: 200px;
+}
+
+/* The section and notes menus. */
+.cv-section-menu {
+  width: 280px;
+}
+.cv-section-menu [data-item],
+.cv-section-menu button[disabled] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mk-space-2);
+  min-width: 0;
+}
+.cv-section-menu button[disabled] {
+  background: transparent;
+  color: var(--mk-ink-3);
+  cursor: default;
+}
+.cv-section-menu [aria-current='true'] {
+  background: color-mix(in srgb, var(--cv-accent) 14%, transparent);
+  font-weight: var(--mk-weight-medium);
+}
+.cv-menu-meta {
+  flex: none;
+  color: var(--mk-ink-3);
+  font-size: var(--mk-text-caption);
+  font-weight: var(--mk-weight-regular);
+}
+.cv-notes-menu {
+  width: 340px;
+}
+.cv-menu .cv-notes-text {
+  padding-top: 0;
+  color: var(--mk-ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

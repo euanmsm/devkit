@@ -1,0 +1,28 @@
+{
+  "title": "Explain it",
+  "description": "The step that replaces Teach a friend.",
+  "sections": [
+    { "id": "teacher-room", "title": "Teacher room page" },
+    { "id": "student-window", "title": "Student window" }
+  ],
+  "frames": [
+    {
+      "id": "step-card",
+      "title": "Step card",
+      "route": "/study-rooms/[roomId]",
+      "section": "teacher-room"
+    },
+    {
+      "id": "marking",
+      "title": "Marking",
+      "section": "teacher-room",
+      "width": "fit"
+    },
+    {
+      "id": "start",
+      "title": "Start",
+      "notes": "Only while the window is open.\nPoints show progress.",
+      "section": "student-window"
+    }
+  ]
+}

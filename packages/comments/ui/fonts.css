@@ -1,0 +1,12 @@
+/* The UI's fonts, the ones the tokens name: Roboto for body text, from
+   @fontsource/roboto, and Stack Sans Notch for headings. */
+@import '@fontsource/roboto/400.css';
+@import '@fontsource/roboto/500.css';
+@import '@fontsource/roboto/600.css';
+
+@font-face {
+  font-family: 'Stack Sans Notch';
+  src: url('./fonts/StackSansNotch-VariableFont_wght.ttf') format('truetype');
+  font-weight: 200 700;
+  font-display: swap;
+}

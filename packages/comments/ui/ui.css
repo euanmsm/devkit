@@ -1,0 +1,7 @@
+/* The package's shared UI stylesheet: the fonts, the `--mk-` tokens and the
+   `mk-button__*` and `mk-kbd__*` components. The overlay's CSS imports the
+   fonts and tokens itself; a page the package draws, such as the mockups
+   canvas, links this, then page.css. */
+@import './fonts.css';
+@import './tokens.css';
+@import './components.css';

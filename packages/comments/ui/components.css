@@ -1,0 +1,128 @@
+/* The few components the UI draws, copied from the design system's button and
+   kbd with every class prefixed `mk-`: `.button` became `.mk-button__button`,
+   `.primary` became `.mk-button__primary`, and so on. The pressable ledge the
+   button looks compose is copied in for those looks alone. */
+
+/* pressable.css, composed by .mk-button__primary, .mk-button__secondary */
+:where(:is(.mk-button__primary, .mk-button__secondary)) {
+  --mk-press-depth: var(--mk-press-depth-md);
+  --mk-press-edge: var(--mk-border);
+  --mk-press-offset: 0px;
+}
+:is(.mk-button__primary, .mk-button__secondary) {
+  transform: translateY(
+    calc(-1 * (var(--mk-press-depth) + var(--mk-press-offset)))
+  );
+  box-shadow: 0 calc(var(--mk-press-depth) + var(--mk-press-offset)) 0 0
+    var(--mk-press-edge);
+  transition:
+    transform 80ms ease-out,
+    box-shadow 80ms ease-out;
+}
+@media (hover: hover) {
+  :where(:is(.mk-button__primary, .mk-button__secondary)):hover {
+    --mk-press-offset: 1px;
+  }
+}
+:where(:is(.mk-button__primary, .mk-button__secondary)):active,
+:where(:is(.mk-button__primary, .mk-button__secondary)):is(
+  [aria-pressed='true'],
+  [aria-checked='true'],
+  [aria-expanded='true'],
+  [aria-current='page'],
+  [aria-selected='true'],
+  :disabled,
+  [aria-disabled='true']
+) {
+  --mk-press-offset: calc(-1 * var(--mk-press-depth));
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.mk-button__primary, .mk-button__secondary) {
+    transition: none;
+  }
+}
+
+/* button: `.mk-button__button` is shared, then one look and one size are added. */
+.mk-button__button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  border-radius: var(--mk-radius-sm);
+  font: inherit;
+  font-weight: var(--mk-weight-medium);
+  white-space: nowrap;
+  text-decoration: none;
+}
+.mk-button__button svg {
+  flex: none;
+  width: var(--mk-icon-size);
+  height: var(--mk-icon-size);
+  fill: currentColor;
+}
+.mk-button__button:focus-visible {
+  outline: 2px solid var(--mk-ink);
+  outline-offset: 2px;
+}
+.mk-button__button:disabled {
+  opacity: 0.5;
+}
+.mk-button__primary {
+  --mk-press-edge: var(--mk-primary-edge);
+  background: var(--mk-primary);
+  border-color: var(--mk-primary-edge);
+  color: var(--mk-on-primary);
+}
+.mk-button__primary:hover:not(:disabled) {
+  background: var(--mk-primary-hover);
+}
+.mk-button__secondary {
+  background: var(--mk-paper);
+  border-color: var(--mk-border);
+  color: var(--mk-ink);
+}
+.mk-button__secondary:hover:not(:disabled) {
+  background: var(--mk-hover);
+}
+.mk-button__ghost {
+  background: transparent;
+  color: var(--mk-ink-2);
+}
+.mk-button__ghost:hover:not(:disabled),
+.mk-button__ghost[aria-expanded='true'] {
+  background: var(--mk-hover);
+  color: var(--mk-ink);
+}
+.mk-button__sm {
+  --mk-icon-size: 12px;
+  --mk-press-depth: var(--mk-press-depth-sm);
+  height: var(--mk-space-6);
+  gap: var(--mk-space-1);
+  border-radius: var(--mk-radius-xs);
+  padding: 0 var(--mk-space-2);
+  font-size: var(--mk-text-caption);
+  line-height: var(--mk-leading-caption);
+}
+
+/* kbd: a key cap 18px tall and at least as wide, so a single letter is square. */
+.mk-kbd__kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--mk-space-4);
+  height: var(--mk-space-4);
+  padding: 0 var(--mk-space-1);
+  border: 1px solid;
+  border-radius: var(--mk-radius-xs);
+  font-family: var(--mk-font-mono);
+  font-size: var(--mk-text-caption);
+  font-weight: var(--mk-weight-regular);
+  line-height: 1;
+  white-space: nowrap;
+}
+.mk-kbd__inverse {
+  background: transparent;
+  border-color: var(--mk-on-ink-border);
+  color: var(--mk-on-ink-2);
+}

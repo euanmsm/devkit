@@ -1,0 +1,162 @@
+/* The UI's design tokens: a copy of the design system's tokens, every name
+   prefixed `--mk-` so they never clash with or override a host page's own
+   variables. The overlay and the mockups canvas are drawn with these alone.
+   `light-dark()` follows the colour scheme of the element using a token. */
+
+:root {
+  /* The font for body text: Roboto, falling back to the system's sans. */
+  --mk-font-sans: 'Roboto', ui-sans-serif, system-ui, sans-serif;
+  /* The font for headings: Stack Sans Notch. */
+  --mk-font-heading: 'Stack Sans Notch', ui-sans-serif, system-ui, sans-serif;
+  /* The font for code and eyebrows: the system's mono. */
+  --mk-font-mono: ui-monospace, 'SF Mono', Menlo, monospace;
+
+  /* Body text, and anything not emphasised. */
+  --mk-weight-regular: 400;
+  /* Buttons, labels and emphasised words. */
+  --mk-weight-medium: 500;
+  /* Headings. */
+  --mk-weight-semibold: 600;
+
+  /* A page's main heading size. */
+  --mk-text-h1: 36px;
+  /* A page's main heading line height. */
+  --mk-leading-h1: 40px;
+  /* A page's main heading letter spacing. */
+  --mk-tracking-h1: -0.015em;
+
+  /* A section heading's size. */
+  --mk-text-h2: 24px;
+  /* A section heading's line height. */
+  --mk-leading-h2: 32px;
+
+  /* A card or sub-section heading's size. */
+  --mk-text-h3: 20px;
+  /* A card or sub-section heading's line height. */
+  --mk-leading-h3: 28px;
+
+  /* Long-form reading text's size. */
+  --mk-text-body: 16px;
+
+  /* The app's default text size: buttons, lists, menus and panels. */
+  --mk-text-ui: 14px;
+  /* The app's default line height. */
+  --mk-leading-ui: 20px;
+
+  /* Small secondary text's size: captions, counts, keys and badges. */
+  --mk-text-caption: 12px;
+  /* Small secondary text's line height. */
+  --mk-leading-caption: 16px;
+
+  /* The eyebrow's size: the small uppercase label above a heading. */
+  --mk-text-eyebrow: 12px;
+  /* The eyebrow's letter spacing, widened for uppercase. */
+  --mk-tracking-eyebrow: 0.06em;
+
+  /* The spacing dial: every spacing and size token is a multiple of it. */
+  --mk-space-unit: 4.5px;
+  /* The corner dial: every corner is a multiple of it, and 0 squares them all. */
+  --mk-radius-unit: 5px;
+
+  /* 4.5px: the tightest gap, such as between a key cap and its label. */
+  --mk-space-1: calc(var(--mk-space-unit) * 1);
+  /* 9px: the gap between items in a row, such as buttons, or an icon and its text. */
+  --mk-space-2: calc(var(--mk-space-unit) * 2);
+  /* 13.5px: padding inside small panels and rows. */
+  --mk-space-3: calc(var(--mk-space-unit) * 3);
+  /* 18px: padding inside cards and controls; also a key cap's height. */
+  --mk-space-4: calc(var(--mk-space-unit) * 4);
+  /* 27px: the gap between groups; also a small button's height. */
+  --mk-space-6: calc(var(--mk-space-unit) * 6);
+  /* 36px: padding around a page's content. */
+  --mk-space-8: calc(var(--mk-space-unit) * 8);
+  /* 54px: the gap between a page's sections. */
+  --mk-space-12: calc(var(--mk-space-unit) * 12);
+
+  /* 5px corners: keys, tags, badges and small buttons, 18 to 27px tall. */
+  --mk-radius-xs: calc(var(--mk-radius-unit) * 1);
+  /* 10px corners: buttons and inputs, 31.5 to 36px tall. */
+  --mk-radius-sm: calc(var(--mk-radius-unit) * 2);
+  /* 15px corners: menus, code blocks and small cards. */
+  --mk-radius-md: calc(var(--mk-radius-unit) * 3);
+  /* 30px corners: cards and panels. */
+  --mk-radius-lg: calc(var(--mk-radius-unit) * 6);
+  /* 40px corners: large surfaces. */
+  --mk-radius-xl: calc(var(--mk-radius-unit) * 8);
+
+  /* Sky blue, for primary buttons, ticked checkboxes, chosen radios and focus rings. */
+  --mk-primary: oklch(0.685 0.169 237.323);
+  /* Text and marks on a primary fill: white paper in light, light ink in dark. */
+  --mk-on-primary: light-dark(var(--mk-paper), var(--mk-ink));
+  /* Hover fill for a primary surface, such as a primary button: a step towards ink. */
+  --mk-primary-hover: color-mix(in srgb, var(--mk-primary) 85%, var(--mk-ink));
+  /* The primary's darker shade, for a primary button's border and ledge. */
+  --mk-primary-edge: light-dark(
+    oklch(from var(--mk-primary) 0.58 c h),
+    oklch(from var(--mk-primary) 0.42 c h)
+  );
+
+  /* A small pressable control's ledge, such as a small button's. */
+  --mk-press-depth-sm: 1px;
+  /* A medium pressable control's ledge. */
+  --mk-press-depth-md: 2px;
+
+  /* Main text, and the strongest neutral fill, such as a selected chip. */
+  --mk-ink: light-dark(#0b0b0c, #ededef);
+  /* Secondary text: descriptions, captions and quiet button labels. */
+  --mk-ink-2: light-dark(#4a4a4f, #a1a1a6);
+  /* Faint text: placeholders, eyebrows, counts and icons at rest. */
+  --mk-ink-3: light-dark(#8a8a90, #6e6e74);
+  /* Panels and cards in front: the page's main background. */
+  --mk-paper: light-dark(#ffffff, #161618);
+  /* The window behind the panels, a step darker than them in both themes. */
+  --mk-paper-2: light-dark(#f4f4f5, #111113);
+  /* A band inside a card, such as a card's header: a step towards ink, so darker in light and lighter in dark. */
+  --mk-paper-band: color-mix(in srgb, var(--mk-ink) 4%, var(--mk-paper));
+  /* Every border and divider. */
+  --mk-border: light-dark(#e4e4e7, #2a2a2e);
+
+  /* Text on an ink fill, such as a selected chip's label: the paper colour. */
+  --mk-on-ink: var(--mk-paper);
+  /* Quieter text on an ink fill, such as a key's label in a tooltip. */
+  --mk-on-ink-2: light-dark(#8a8a90, #6e6e74);
+  /* Borders on an ink fill, such as a key's outline in a tooltip. */
+  --mk-on-ink-border: light-dark(#4a4a4f, #a1a1a6);
+
+  /* Hover fill for anything quiet: see-through ink over secondary and ghost buttons, rows and tabs. */
+  --mk-hover: color-mix(in srgb, var(--mk-ink) 8%, transparent);
+  /* A scroll bar's thumb: see-through ink, faint enough to sit quietly on any panel. */
+  --mk-scrollbar: light-dark(rgb(11 11 12 / 0.2), rgb(237 237 239 / 0.2));
+  /* A scroll bar's thumb under the mouse or held: a step stronger. */
+  --mk-scrollbar-hover: light-dark(
+    rgb(11 11 12 / 0.36),
+    rgb(237 237 239 / 0.36)
+  );
+
+  /* Positive text and fills, such as a finished step: green. */
+  --mk-success: light-dark(#1a7f37, #3fb950);
+  /* Error text and borders, such as an invalid input: red. */
+  --mk-danger: light-dark(#d1242f, #f85149);
+  /* A soft green background behind success text. */
+  --mk-success-bg: light-dark(#e9f7ee, #12261a);
+  /* A soft red background behind danger text. */
+  --mk-danger-bg: light-dark(#fdeeee, #2a1517);
+  /* Caution text that isn't an error, such as passwords shown only once: amber. */
+  --mk-warning: light-dark(#b45309, #fbbf24);
+  /* A soft amber background behind warning text. */
+  --mk-warning-bg: light-dark(#fffbeb, oklch(from #f59e0b l c h / 0.12));
+  /* Notes: purple. */
+  --mk-note: light-dark(#9333ea, #c084fc);
+}
+
+/* The overlay follows the system's light or dark mode, unless the host page
+   pins one with data-theme on <html>. */
+#mk-root {
+  color-scheme: light dark;
+}
+:root[data-theme='light'] #mk-root {
+  color-scheme: light;
+}
+:root[data-theme='dark'] #mk-root {
+  color-scheme: dark;
+}

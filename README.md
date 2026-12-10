@@ -5,22 +5,23 @@ that keep a codebase honest, pulled out of the repos that grew them so each one
 no longer carries its own copy.
 
 Everything here is a command-line tool, and nothing here ends up in a production
-bundle. The one package that touches application code is `@euanmsm/mockups`: it
-serves the app's stylesheets and plugs into its Vite dev server, but only while
-developing.
+bundle. The two packages that touch application code are `@euanmsm/mockups`,
+which serves the app's stylesheets, and `@euanmsm/comments`, which plugs into
+its Vite dev server. Both only run while developing.
 
 ## The packages
 
-| Package                                    | What it does                                                                            |
-| ------------------------------------------ | --------------------------------------------------------------------------------------- |
-| [`@euanmsm/preflight`](packages/preflight) | Blocks a Claude Code edit until the conventions governing that file have been read      |
-| [`@euanmsm/terse`](packages/terse)         | Stops comments that break the contract, both as an edit gate and as a CI check          |
-| [`@euanmsm/shellgate`](packages/shellgate) | Blocks Bash commands that edit repository files, leaving Edit and Write the only way in |
-| [`@euanmsm/secure`](packages/secure)       | Scans for leaked secrets, malicious patterns and tampered lockfiles                     |
-| [`@euanmsm/vouch`](packages/vouch)         | Lets named packages run install scripts while blocking everyone else                    |
-| [`@euanmsm/crib`](packages/crib)           | Terminal cheat sheets for everyday CLIs, plus short courses with practice               |
-| [`@euanmsm/mockups`](packages/mockups)     | Page mockups in the app's real styles, with browser comments that reach Claude Code     |
-| [`@euanmsm/dead-code`](packages/dead-code) | Finds dead code with knip, sets known false positives apart, and checks just a branch   |
+| Package                                    | What it does                                                                             |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------- |
+| [`@euanmsm/preflight`](packages/preflight) | Blocks a Claude Code edit until the conventions governing that file have been read       |
+| [`@euanmsm/terse`](packages/terse)         | Stops comments that break the contract, both as an edit gate and as a CI check           |
+| [`@euanmsm/shellgate`](packages/shellgate) | Blocks Bash commands that edit repository files, leaving Edit and Write the only way in  |
+| [`@euanmsm/secure`](packages/secure)       | Scans for leaked secrets, malicious patterns and tampered lockfiles                      |
+| [`@euanmsm/vouch`](packages/vouch)         | Lets named packages run install scripts while blocking everyone else                     |
+| [`@euanmsm/crib`](packages/crib)           | Terminal cheat sheets for everyday CLIs, plus short courses with practice                |
+| [`@euanmsm/mockups`](packages/mockups)     | Boards of mockups in the app's real styles, with browser comments that reach Claude Code |
+| [`@euanmsm/comments`](packages/comments)   | The comment bar for Storybook and Vite dev servers, piping comments into Claude Code     |
+| [`@euanmsm/dead-code`](packages/dead-code) | Finds dead code with knip, sets known false positives apart, and checks just a branch    |
 
 ## Installing one
 
@@ -44,7 +45,8 @@ Every package works without that file — it falls back to sensible defaults, or
 in the case of the allowlist, to doing nothing at all. The config is how you
 teach a tool about your repository, not a hurdle before it will start.
 
-No package depends on another, so you can install any one of them alone.
+No package depends on another, apart from `@euanmsm/mockups`, which installs
+`@euanmsm/comments` for its comment bar. You can install any one of them alone.
 
 ## Working on it
 
