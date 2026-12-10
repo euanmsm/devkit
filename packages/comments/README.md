@@ -5,20 +5,21 @@ story or a page of your app's dev server, and type a note. The note is saved in
 your repo beside a record of what it was pinned to, and Claude Code picks it up:
 either when you ask it to, or straight away, when a session is connected.
 
-It is the comment overlay from `@euanmsm/mockups`, usable on its own. A repo
-with only Storybook can use it without mockups.
+It is the comment overlay `@euanmsm/mockups` uses, usable on its own. A repo
+with only Storybook, or only an app, can use it without mockups.
 
 What it gives you:
 
 - **The overlay**: the browser code that draws the bar, the pins and the
   comments panel on top of a page.
-- **A Vite plugin**: the routes the overlay calls inside a Vite dev server, such
-  as Storybook's or your app's. It saves each comment as JSON under a folder you
-  choose.
-- **A CLI helper**: `runCommentsCli`, for a small script that lists the open
-  comments and resolves them.
-- **`comments-channel`**: an MCP server that pushes each new comment into a
-  connected Claude Code session.
+- **A Storybook addon**: one line in `.storybook/main`.
+- **A Vite plugin and an app client**: two snippets for an app's dev server.
+- **The `comments` command**: lists the open comments, resolves them, sets a
+  repo up, and runs the channel that pushes each new comment into a connected
+  Claude Code session.
+
+Every comment, from every host, lives in one folder at the repo's root,
+`.comments/`.
 
 The overlay brings its own look: its own copies of the design tokens it needs,
 prefixed `--mk-`, and its own Roboto font. It never reads or changes your page's
@@ -28,131 +29,49 @@ variables, and it looks the same on any host.
 
 ```sh
 npm i -D @euanmsm/comments
+npx comments init
 ```
 
 It needs Node 22.11 or later. Vite is an optional peer: the plugin uses nothing
 from it at run time.
 
+`comments init` sets the repo up, and is safe to run again: it never overwrites
+a file, script or server that exists, and it says what it wrote and what it
+kept. It makes:
+
+- `.comments/config.json`, with the defaults spelled out (see
+  [The config](#the-config)), and `.comments/.gitignore`, which ignores
+  `.comments/.local/`.
+- The `"comments": "comments"` script in `package.json`.
+- The `comments` server in `.mcp.json`, which runs
+  `npx --no-install comments channel`.
+
+Then it prints the next steps: the line for Storybook, the calls for an app, and
+the `.zshrc` snippet for channels. Commit `.comments/`, `.mcp.json` and
+`package.json`.
+
 ## Putting the comment bar on Storybook
 
-Three small files, kept together in `.storybook/story-comments/`.
-
-The plugin answers the overlay inside Storybook's dev server. It saves each
-story's comments as `.storybook/comments/<story id>.comments.json`:
+Add the addon to `.storybook/main`:
 
 ```ts
-// .storybook/story-comments/plugin.ts
-import { join } from 'node:path';
-import { commentsPlugin } from '@euanmsm/comments/vite';
-import type { Plugin } from 'vite';
-
-/** The folder holding every story's comments file. */
-export const COMMENTS_DIR = join(import.meta.dirname, '../comments');
-
-/** A story's address, a slash and its id, such as `/components-button--variants`. */
-const STORY_ADDRESS = /^\/[a-z0-9-]+$/;
-
-export function storyComments(): Plugin {
-  return commentsPlugin({
-    name: 'story-comments',
-    commentsDir: COMMENTS_DIR,
-    optionsFile: join(import.meta.dirname, 'options.json'),
-    addressPattern: STORY_ADDRESS,
-    loopbackOnly: true,
-  });
-}
-```
-
-The decorator starts the overlay on each story, and hides it on docs pages:
-
-```ts
-// .storybook/story-comments/overlay.ts
-import '@euanmsm/comments/overlay/overlay.css';
-import {
-  hideOverlay,
-  showAddress,
-  startEmbeddedOverlay,
-} from '@euanmsm/comments/overlay/embed.js';
-import type { Decorator, StoryContext } from '@storybook/react-vite';
-import { useEffect } from 'storybook/preview-api';
-
-export const withComments: Decorator = (Story, context) => {
-  useEffect(() => {
-    void showCommentsFor(context);
-  }, [context.id, context.viewMode]);
-  return Story();
-};
-
-async function showCommentsFor(context: StoryContext) {
-  if (context.viewMode !== 'story') {
-    hideOverlay();
-    return;
-  }
-  await startEmbeddedOverlay({
-    noun: 'story',
-    listCommand: 'npm run comments:storybook',
-    appRoot: document.getElementById('storybook-root'),
-  });
-  const file = String(context.parameters['fileName'] ?? '');
-  await showAddress(`/${context.id}`, { file: file.replace(/^\.\//, '') });
-}
-```
-
-The CLI lists and resolves the comments (see
-[Listing and resolving](#listing-and-resolving)):
-
-```ts
-// .storybook/story-comments/cli.ts
-import { runCommentsCli } from '@euanmsm/comments/cli';
-import { COMMENTS_DIR } from './plugin.ts';
-
-runCommentsCli({
-  args: process.argv.slice(2),
-  commentsDir: COMMENTS_DIR,
-  command: 'npm run comments:storybook',
-});
-```
-
-Then wire them in. Add the plugin only to the dev server, never to builds or
-test runs:
-
-```ts
-// .storybook/main.ts
-import { storyComments } from './story-comments/plugin.ts';
-
 const config: StorybookConfig = {
   // ...
-  viteFinal: (vite, { configType }) => ({
-    ...vite,
-    plugins: [
-      ...(vite.plugins ?? []),
-      ...(configType === 'DEVELOPMENT' && !process.env['VITEST']
-        ? [storyComments()]
-        : []),
-    ],
-  }),
+  addons: ['@euanmsm/comments/storybook'],
 };
 ```
 
-```ts
-// .storybook/preview.ts
-import { withComments } from './story-comments/overlay.ts';
+That is all. The addon targets Storybook 11 with `@storybook/react-vite` and
+Vite 8. In `storybook dev` only, never in `storybook build` or a Vitest run, it:
 
-const preview: Preview = { decorators: [withComments] };
-```
+- adds the comments Vite plugin with `source: 'storybook'`, answering this
+  computer only;
+- adds a decorator that shows the comments of the story being viewed, keyed by
+  its id, such as `/components-button--variants`, and saves the story's file,
+  `parameters.fileName`, with each new comment. On docs pages the bar hides.
 
-Add the script to `package.json`, and keep the saved options out of git:
-
-```json
-{ "scripts": { "comments:storybook": "node .storybook/story-comments/cli.ts" } }
-```
-
-```gitignore
-.storybook/story-comments/options.json
-```
-
-`options.json` holds the bar's saved choices: which edge it sits on and whether
-resolved comments show. The comments themselves are meant to be committed.
+Each story's comments are saved as
+`.comments/storybook/<story id>.comments.json`.
 
 ### Matching class names
 
@@ -189,115 +108,98 @@ to the root found from the working directory. Without `componentsDir`, every
 class gets a hash.
 
 `readableClassName(local, filename, { componentsDir, repoDir })` names one
-class, if you need it directly.
+class, if you need it directly. In an app, set the same `css.modules` option in
+its Vite config.
 
-## Putting the comment bar on a Vite dev server
+## Putting the comment bar on an app
 
-The same pieces work in any Vite app. This example keys each page's comments by
-its route pattern, such as `/classes/[classId]`, and saves them under
-`comments/pages/`:
-
-```ts
-// comments/plugin.ts
-import { join } from 'node:path';
-import { commentsPlugin } from '@euanmsm/comments/vite';
-
-export const COMMENTS_DIR = join(import.meta.dirname, 'pages');
-
-/** One or more slash-led segments, each a plain name or a `[param]`. */
-const ROUTE_PATTERN = /^(\/([a-z0-9-]+|\[[A-Za-z]+\]))+$/;
-
-export function pageComments() {
-  return commentsPlugin({
-    name: 'page-comments',
-    commentsDir: COMMENTS_DIR,
-    optionsFile: join(import.meta.dirname, 'options.json'),
-    addressPattern: ROUTE_PATTERN,
-  });
-}
-```
+Two snippets: the plugin in the app's Vite config, and one call in its client
+code.
 
 ```ts
 // vite.config.ts
-plugins: [react(), pageComments()],
-```
+import { commentsPlugin } from '@euanmsm/comments/vite';
 
-In the app, start the overlay in development only, and show the current page's
-address on every navigation. `findPage` stands for however your router finds the
-route pattern and source file of a path:
+export default defineConfig({
+  plugins: [react(), commentsPlugin()],
+});
+```
 
 ```ts
-// comments/overlay.ts
-import '@euanmsm/comments/overlay/overlay.css';
-import {
-  hideOverlay,
-  showAddress,
-  startEmbeddedOverlay,
-} from '@euanmsm/comments/overlay/embed.js';
-
-export function startPageComments() {
-  const follow = () => void showCommentsFor();
-  window.addEventListener('popstate', follow);
-  follow();
-}
-
-async function showCommentsFor() {
-  const page = findPage(window.location.pathname);
-  if (!page) {
-    hideOverlay();
-    return;
-  }
-  await startEmbeddedOverlay({
-    noun: 'page',
-    listCommand: 'npm run comments:app',
-    appRoot: document.getElementById('root'),
-  });
-  await showAddress(page.pattern, { file: page.file });
+// src/main.tsx
+if (import.meta.env.DEV) {
+  void import('@euanmsm/comments/app').then(({ startPageComments }) =>
+    startPageComments({
+      resolvePage: (pathname) => findPage(pathname),
+    }),
+  );
 }
 ```
+
+The dynamic import behind `import.meta.env.DEV` keeps the overlay out of
+production builds. `findPage` stands for however your router finds a path's
+page. It returns `{ address, file }`, or `null` where the bar should hide:
+
+- `address` keys the page's comments. Use the route pattern, so `/classes/1` and
+  `/classes/2` share `/classes/[classId]`. An address needs at least one
+  segment, so name the root page, such as `/home`.
+- `file` is the page's source file from the repo root, saved with each new
+  comment and sent to Claude.
+
+Each page's comments are saved at the path its address names, such as
+`.comments/app/classes/[classId].comments.json`.
 
 ### The plugin's options
 
-`commentsPlugin({ name, commentsDir, optionsFile, addressPattern, loopbackOnly, repoDir })`:
+`commentsPlugin({ source, loopbackOnly, addressPattern, repoDir })`, each
+optional:
 
-- `name`: the Vite plugin's name.
-- `commentsDir`: the folder comments are saved under. An address's segments are
-  the file's path, so `/classes/[classId]` is saved as
-  `classes/[classId].comments.json`.
-- `optionsFile`: where the bar's saved choices go.
-- `addressPattern`: a regular expression every address must match. Others are
-  refused with a 404.
+- `source`: the folder under `.comments/` the comments go in, and the name the
+  channel gives them. Defaults to `app`.
 - `loopbackOnly`: when true, only this computer may call the routes. Use it
   whenever the dev server listens on your network, because a comment becomes an
   instruction to a session that can edit files. Defaults to false.
-- `repoDir`: the repo's root, which file paths sent to Claude are relative to.
-  Defaults to the root found from the working directory.
+- `addressPattern`: a regular expression every address must match. Others are
+  refused with a 404. Without it, the plugin takes any slash-led path with no
+  empty, `.` or `..` segments.
+- `repoDir`: the repo's root, which holds `.comments/` and which file paths sent
+  to Claude are relative to. Defaults to the root found from the working
+  directory.
 
-The plugin answers `/_/api/comments`, `/_/api/options`, `/_/events`,
-`/_/api/sessions`, `/_/api/sessions/connected` and `/_/sessions/listen`, and
-passes everything else on.
+The plugin works out its comments folder, the options file and the registry from
+`.comments/` by itself. It answers `/_/api/comments`, `/_/api/options`,
+`/_/events`, `/_/api/sessions`, `/_/api/sessions/connected` and
+`/_/sessions/listen` in the dev server only, and passes everything else on.
 
-### The overlay's calls
+### The client's options
 
-`startEmbeddedOverlay({ noun, listCommand, appRoot })` draws the bar once,
-however often it is called. `noun` is what the panel calls the thing commented
-on, `listCommand` the command it tells you Claude runs, and `appRoot` the
-element your app renders into, so pins follow it as it changes.
-`showAddress(address, { file })` shows one address's comments, and saves `file`,
-the source file from the repo root, with each new one. `hideOverlay()` hides the
-bar.
+`startPageComments({ resolvePage, appRoot, navigationEvents })`:
+
+- `resolvePage(pathname)`: gives the page's `{ address, file }`, or `null`.
+- `appRoot`: the element your app renders into, so pins follow it as it changes.
+  Defaults to `#root`.
+- `navigationEvents`: the names of any events your router fires on `window` when
+  the page moves. The client already follows `popstate`, `history.pushState` and
+  `history.replaceState`, which most routers use.
+
+It returns a function that stops following page moves.
 
 ## Listing and resolving
 
-`runCommentsCli({ args, commentsDir, command, repoDir })` runs the comments CLI
-against one folder. Make a one-line script for each folder, as above, and give
-it an npm script. `command` is that npm script, shown in the help text.
-
 ```sh
-npm run comments:storybook                                  # list every open comment
-npm run comments:storybook -- resolve c_1a2b3c "Made it wider"  # resolve one
-npm run comments:storybook -- --help
+npm run comments                                          # every open comment
+npm run comments -- list storybook                        # one source's
+npm run comments -- resolve c_1a2b3c "Made it wider"      # resolve one
+npm run comments -- resolve c_1a2b3c "Done" --source app  # when two sources share the id
+npm run comments -- --help
 ```
+
+`npx comments` runs the same command. The list groups the comments by source,
+then by address, or for mockups by board then frame. Each shows its id, where it
+was pinned, its note and its file, and the list ends with a count.
+
+`resolve` finds the id anywhere under `.comments/`. Resolved comments stay in
+their file, marked resolved with what changed.
 
 Comments are only ever changed this way or in the browser, never by editing a
 comments file by hand.
@@ -305,34 +207,21 @@ comments file by hand.
 ## Sending comments straight to a Claude session
 
 A Claude Code session can receive each new comment as you save it, and act on it
-straight away. This uses Claude Code channels, which are a research preview: an
-MCP server in this package, `comments-channel`, pushes comments into the
-session.
+straight away. This uses Claude Code channels, which are a research preview: the
+`comments` MCP server, `comments channel`, pushes comments into the session.
 
-List it in your repo's `.mcp.json`. Each argument is a source, a name and the
-environment variable holding its dev server's port:
+`comments init` lists it in `.mcp.json`:
 
 ```json
 {
   "mcpServers": {
-    "mockups": {
+    "comments": {
       "command": "npx",
-      "args": [
-        "--no-install",
-        "comments-channel",
-        "storybook=STORYBOOK_PORT",
-        "app=WEB_PORT"
-      ]
+      "args": ["--no-install", "comments", "channel"]
     }
   }
 }
 ```
-
-With no arguments it listens to `mockups=MOCKUPS_PORT`,
-`storybook=STORYBOOK_PORT` and `app=WEB_PORT`. It reads the variables from the
-environment and from the repo's `.env`, which never overrides a variable already
-set. A source whose variable is unset is skipped. Keep the entry's name
-`mockups`: the shell function below looks for it.
 
 A session only receives comments when started with the channels flag. Add this
 to your `~/.zshrc` so `claude` adds the flag in any repo whose `.mcp.json` lists
@@ -341,20 +230,27 @@ the server, and behaves normally everywhere else:
 ```zsh
 claude() {
   local root=$(git rev-parse --show-toplevel 2>/dev/null)
-  if [[ -n $root ]] && grep -q '"mockups"' "$root/.mcp.json" 2>/dev/null; then
-    MOCKUPS_CHANNEL=1 MCP_PROTOCOL_NEGOTIATION=legacy \
-      command claude --dangerously-load-development-channels server:mockups "$@"
+  if [[ -n $root ]] && grep -q '"comments"' "$root/.mcp.json" 2>/dev/null; then
+    COMMENTS_CHANNEL=1 MCP_PROTOCOL_NEGOTIATION=legacy \
+      command claude --dangerously-load-development-channels server:comments "$@"
   else
     command claude "$@"
   fi
 }
 ```
 
+The server only listens for comments when `COMMENTS_CHANNEL=1` is set. Without
+it, it answers as a plain MCP server with nothing to do.
+
 Then click "Connect session" on the comment bar and pick the session. Its name
 is the repo's folder, the git branch and the time it started, such as
 `my-app · feat/recall · 14:02`. Every comment saved after that goes to it, until
 you disconnect, the session ends or the dev server stops. Comments saved while
 nothing is connected wait until you ask Claude to pick them up.
+
+Each message is the note, then where it was pinned, then the source's hint when
+it has one. Its `source`, `address`, `file` and `comment_id` come with it.
+Claude makes the change, then runs `npx comments resolve`.
 
 Gotchas:
 
@@ -363,27 +259,107 @@ Gotchas:
 - The desktop app, the IDE extension and `claude -p` don't use the shell
   function, so their sessions never appear in the list.
 - Only connections from this computer should reach the server, because a comment
-  becomes an instruction to a session that can edit files. Set
-  `loopbackOnly: true` unless the dev server is only published on loopback.
+  becomes an instruction to a session that can edit files. Storybook's addon
+  sets `loopbackOnly`; set it on an app's plugin too, unless the dev server is
+  only published on loopback.
+
+### How the channel finds the dev servers
+
+Every server that answers the overlay, Storybook, an app's dev server or the
+mockups server, writes its entry in `.comments/.local/servers.json` once it
+listens, at the port it actually got, and removes it when it stops:
+
+```json
+{
+  "storybook": { "port": 6006, "pid": 1234, "started": "2026-12-10T09:00:00Z" }
+}
+```
+
+The channel reads the file, holds one connection open to each server whose
+process still runs, and follows the file as servers start and stop. There are no
+port variables to set.
+
+## The `.comments/` folder
+
+```
+.comments/
+  config.json             optional settings; tracked
+  .gitignore              ignores .local/
+  .local/
+    options.json          the bar's saved choices, shared by every host
+    servers.json          the running dev servers
+  storybook/<story id>.comments.json
+  app/<route segments>.comments.json
+  mockups/<board>/<frame>.comments.json
+  mockups/<board>/board.comments.json
+```
+
+There is one file per address, under its source's folder. A source is a short
+name, such as `storybook`, `app` or `mockups`. The comments are meant to be
+committed. `options.json` holds the bar's saved choices, such as which edge it
+sits on and whether resolved comments show, and is the same for every host.
+
+### The config
+
+`.comments/config.json` is optional. When it is missing every default applies,
+and these are the defaults `comments init` writes:
+
+```json
+{
+  "sources": {
+    "storybook": {
+      "hint": "The file is the story; the change usually belongs in the component or page it shows."
+    },
+    "app": {
+      "hint": "The file is the page file, and the address is its route pattern."
+    }
+  }
+}
+```
+
+`sources.<name>.hint` is a line the channel adds to every comment from that
+source, to tell Claude how to act on it. A server can send its own hint with a
+comment, which wins: mockups does for board notes. Set a hint to `""` to drop
+it. Unknown keys are ignored.
 
 ## For servers of their own
 
 `@euanmsm/comments/server` exports the Node pieces behind the plugin, for a
-server that is not Vite, such as the mockups server: the comments store
-(`readComments`, `addComment`, `updateComment`, `deleteComment`,
-`resolveComment`, `listOpenComments`, `addressOfCommentsFile`, `plainFolder`,
-`boardsFolder`), the comments API (`answerComments`, `answerCommentsApi`), the
-sessions (`listenForComments`, `answerSessionsApi`, `sendToConnectedSession`),
-the event stream (`openEventStream`, `sendEvent`, `writeToClients`), the options
-(`answerOptionsApi`, `readOptions`, `pinSavedTheme`, `DEFAULT_OPTIONS`,
-`OPTION_CHOICES`), the repo helpers (`findRepoDir`, `loadRepoEnv`), and the
-browser files' folders: `overlayDir`, served at `/_/overlay/`, and `uiDir`,
-served at `/_/ui/`. `resolveUiImport` finds a package the UI stylesheets import
-by its bare name, such as `@fontsource/roboto/400.css`.
+server that is not Vite, such as the mockups server:
+
+- **The folder**: `commentsRoot`, `commentsFolder(source)`, `listSources`,
+  `localDir`, `optionsFileOf`, `registryFileOf`, `configFileOf`, `readConfig`,
+  `sourceHint`, `DEFAULT_CONFIG` and `COMMENTS_DIR_NAME`. Each takes the repo's
+  root last, defaulting to the one found from the working directory.
+- **The store**: `readComments`, `addComment`, `updateComment`, `deleteComment`,
+  `resolveComment`, `listOpenComments` and `addressOfCommentsFile`, each taking
+  a folder from `commentsFolder`, `plainFolder(dir)` or `boardsFolder(dir)`.
+- **The comments API**: `answerComments`, for any folder, and
+  `answerCommentsApi`, the mockups version.
+- **The registry**: `registerWhenListening(httpServer, source)`, which does
+  everything a server needs, and `registerServer`, `unregisterServer`,
+  `readRegistry`, `liveServers` and `isRunning`.
+- **The sessions**: `listenForComments`, `answerSessionsApi` and
+  `sendToConnectedSession`, whose last argument is an optional hint.
+- **The event stream**: `openEventStream`, `sendEvent` and `writeToClients`.
+- **The options**: `answerOptionsApi`, `readOptions`, `pinSavedTheme`,
+  `DEFAULT_OPTIONS` and `OPTION_CHOICES`.
+- **The repo**: `findRepoDir` and `loadRepoEnv`.
+- **The browser files**: `overlayDir`, served at `/_/overlay/`, and `uiDir`,
+  served at `/_/ui/`. `resolveUiImport` finds a package the UI stylesheets
+  import by its bare name, such as `@fontsource/roboto/400.css`.
+
+`@euanmsm/comments/init` exports `initComments({ repoDir })`, which another
+package's init can call first, as mockups does. It returns each path and whether
+it was `wrote`, `updated`, `kept` or `skipped`.
+
+The overlay's own calls are in `@euanmsm/comments/overlay/embed.js`:
+`startEmbeddedOverlay({ noun, listCommand, appRoot })` draws the bar once,
+`showAddress(address, { file })` shows one address's comments, and
+`hideOverlay()` hides the bar. The addon and the app client use them.
 
 The repo's root is the nearest folder at or above the working directory with a
-`.git`, or failing that with a `package.json`. Every function that needs it also
-takes it as an argument.
+`.git`, or failing that with a `package.json`.
 
 ## Styles
 
