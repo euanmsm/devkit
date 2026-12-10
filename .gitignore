@@ -5,3 +5,4 @@ node_modules/
 # The playground's build output.
 playground/dist/
 playground/storybook-static/
+playground/debug-storybook.log
