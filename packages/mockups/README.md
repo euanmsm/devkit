@@ -1,57 +1,49 @@
 # @euanmsm/mockups
 
-Pages designed before they're built, as plain HTML files that use the
-repository's real styles. Each page shows every state it can reach. Comments
-left in the browser are saved beside each state, tracked in git, and reach
-Claude Code when asked — or straight away, through a Claude Code channel.
-
-The same comment bar can sit on Storybook and on the running web app, saving
-their comments into the same folder.
+Designs drawn before they're built, as plain HTML files that use your repo's
+real styles, laid out on boards you pan and zoom like a Figma file. Comments
+left in the browser are saved beside each frame, and Claude Code picks them up
+when asked, or the moment you save them.
 
 ## Installing
 
 ```sh
 npm i -D @euanmsm/mockups
 npx --no-install mockups init
-npx --no-install mockups serve
 ```
 
-`init` writes these, keeping any file that already exists:
+It needs Node 22.11 or later. It installs `@euanmsm/comments`, which draws the
+comment bar and sends comments to Claude, along with it.
 
-- `.mockups/config.json` — the settings, below
-- `.mockups/.gitignore` — ignores `.local/`, where each person's overlay choices
-  are saved
-- `.mockups/shells/none.html` — the empty shell
-- `.mockups/pages/example/` — one example page to copy and then delete
-- the `mockups` server in `.mcp.json`, which Claude Code starts
+`init` sets the repo up, never overwriting a file that exists, and prints what
+it wrote and what it kept:
 
-Commit `.mockups/` and `.mcp.json`. Everything except `.mockups/.local/` is
-meant to be tracked: the pages, the shells, and every comment, resolved or not.
+- `.mockups/config.json`, the settings, with no stylesheets yet
+- `.mockups/.gitignore`, which keeps each person's own choices in `.local/` out
+  of git
+- `.mockups/shells/none.html`, the empty shell
+- `.mockups/boards/example/`, a small board to look at, copy, then delete
+- the `mockups` server in `.mcp.json`, merged in beside any servers you have
+- the `mockups`, `boards` and `comments:mockups` scripts in `package.json`, each
+  only when you don't have one by that name
+- the Claude Code skill in `.claude/skills/mockups/SKILL.md`
 
-To have Claude pick up comments the same way in every repository, turn on the
-`mockups` skill from [`@euanmsm/skills`](../skills).
+The [setup guide](docs/setup.md) takes you through every step after that,
+including pointing the config at your styles, turning on the skill, sending
+comments straight to a Claude session, and putting the same comment bar on
+Storybook and your app.
 
-## What lives in `.mockups/`
+Run `npm run mockups` and open the address it prints. The index shows every
+board as a card with a live, scaled-down view of it. Open one to get its canvas.
 
-```
-.mockups/
-  config.json                 settings
-  shells/                     the frames that wrap a state, such as a signed-in layout
-  pages/<app path>/           page.json, one HTML file per state, page.css, needs.md, images
-    <state>.comments.json     the comments left on that state
-  comments/<source>/          comments left in Storybook or the web app
-  .local/                     not tracked: each person's overlay choices
-```
+## Config
 
-## Settings
-
-`.mockups/config.json`:
+Everything is found from the nearest `.mockups/config.json` at or above the
+folder you run in:
 
 ```json
 {
-  "name": "curricular",
-  "portEnv": "MOCKUPS_PORT",
-  "port": 4700,
+  "name": "acme",
   "stylesheets": [
     "packages/styles/src/fonts.css",
     "packages/styles/src/tokens.css",
@@ -60,177 +52,203 @@ To have Claude pick up comments the same way in every repository, turn on the
   "cssModules": {
     "dir": "packages/components/src/components",
     "globals": "packages/styles/src"
-  },
-  "sources": {
-    "storybook": { "portEnv": "STORYBOOK_PORT", "noun": "story" },
-    "app": { "portEnv": "WEB_PORT", "noun": "page" }
   }
 }
 ```
 
-| Setting       | What it does                                                                                                                                                 |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `name`        | Goes in the address the server prints, `http://mockups.<name>.localhost:<port>`. Defaults to the repository folder's name                                    |
-| `portEnv`     | The environment variable holding the port. Defaults to `MOCKUPS_PORT`. The repository's `.env` is read first, without overriding variables that are set      |
-| `port`        | The port to use when that variable is not set                                                                                                                |
-| `stylesheets` | The global stylesheets every state links, in order, from the repository root. Their imports of npm packages, such as `@fontsource/roboto`, are served too    |
-| `cssModules`  | Optional. The folder of component CSS modules, and the folder holding the global stylesheets they `composes … from global`. Leave it out without CSS modules |
-| `sources`     | Optional. Other dev servers with the comment bar, each with its port and what the panel calls a state there                                                  |
+- `name` goes in the address the server prints,
+  `http://mockups.<name>.localhost:<port>`. It defaults to the repo folder's
+  name.
+- `stylesheets` are your global stylesheets, as paths from the repo's root.
+  Every frame links them in this order. An `@import` of an npm package inside
+  one, such as `@import "@fontsource/roboto/400.css"`, is served from your
+  `node_modules`.
+- `cssModules` is optional. It joins every `*.module.css` under `dir` into one
+  stylesheet, renaming each class `.x` in `button.module.css` to `button__x`.
+  `globals` is the folder holding the global stylesheets those modules compose
+  from. Without `cssModules`, frames use only your stylesheets and each board's
+  own `board.css`.
 
-## Pages and states
+The server listens on `MOCKUPS_PORT`, or 6008 when it is unset. It reads the
+repo's `.env` itself, without overriding a variable that is already set.
+`MOCKUPS_BOARDS_DIR` points the server and the scripts at another boards folder.
 
-A page is an app path plus its states, and it lives at that path under
-`.mockups/pages/`. The page `/classes/[classId]/recall` is the folder
-`.mockups/pages/classes/[classId]/recall/`. Its `page.json` lists the states in
-order, and each state is an HTML file named after it:
+## Boards, sections and frames
 
-```json
-{ "states": ["loaded", "empty", "failed"] }
+- A **board** groups the designs for one piece of work, such as onboarding or
+  billing. It has a title and a description.
+- A **section** is a titled row on a board that groups frames, such as "Sign up"
+  or "Drawer".
+- A **frame** is one mockup: an HTML file wrapped in a shell (the app chrome
+  around it). It has a title, an optional description, and the page route it
+  shows up at in the app, such as `/projects/[projectId]`. A frame can be a
+  whole page or one component.
+- A page frame is a fixed window, 1440 × 900 unless it sets its own width and
+  height, and its page scrolls inside it like a browser tab. A `fit` frame
+  shrinks to its component's size.
+- A frame's **notes** explain it in plain text: what it shows, when it appears,
+  what happens next. They sit under the frame, always shown.
+
+The board lays itself out: sections stack top to bottom in their order, and each
+section's frames line up in a row. Nothing is dragged into place.
+
+Each board is a folder under `.mockups/boards/`. Its `board.json` holds
+everything but the frames' HTML, each frame is an HTML file named after its id,
+and each frame's comments sit beside it. The board's own styles, icons and
+images live in the same folder, so every frame on the board shares them.
+
+Boards, sections and frames are made and changed with
+`npm run boards -- <command>`, never by editing `board.json` by hand. Run
+`npm run boards -- --help` for every command. `render <board>` saves a PNG of
+the whole board as it looks on the canvas, and `render <board> <frame>` one
+frame's whole page at its width. Rendering needs Playwright, which isn't
+installed with the package:
+
+```sh
+npm i -D playwright && npx playwright install chromium
 ```
 
-A state's path is the page path plus its name, such as
-`/classes/[classId]/recall/loaded`. That's also the address it opens at.
+## The canvas
 
-A page folder can also hold a `page.css` for styles only that page uses, which
-every state of the page gets, and a `needs.md` for the API routes, components or
-decisions the page is waiting on. SVG and PNG images in the folder are served
-too, so a state can link to them by a relative path.
+- **Mouse or trackpad**: the toolbar's mouse and trackpad buttons pick how the
+  wheel behaves. This browser remembers the choice, and Mouse is the default
+- **Mouse mode**: the wheel scrolls the page of the frame under it. It never
+  moves the canvas, and over empty canvas it does nothing
+- **Trackpad mode**: a two-finger scroll pans the canvas, and Shift pans only
+  sideways. Over a frame it scrolls the frame's page while the page can scroll,
+  and pans the canvas when the scroll starts where the page can't move. A pinch
+  zooms smoothly about the pointer
+- **Pan** with space and drag, or a middle-button drag
+- **Zoom** with space and the wheel, ⌘ or ctrl and scroll, a pinch, or + and −.
+  Shift+1 fits the board, F (or Shift+2) the selected frame with its label and
+  notes, and Shift+0 goes to 100%
+- **Select** a frame or section by clicking it
+- **Step between frames** with the arrow keys, in board order: → and ← go to the
+  next and previous frame, ↓ to the first frame of the next section, and ↑ to
+  the first frame of this section, then of the one before. Each step zooms to
+  the frame as F does, and nothing selected starts at the first frame
+- **Enter** a frame by clicking its page: it lights up with a wide ring and
+  works like the real page, taking clicks, typing and the arrow keys. Zooming,
+  space to pan and the canvas's other shortcuts still work inside it. Esc, or a
+  click on empty canvas, leaves it
+- **Move the toolbar** to the bottom, right, top or left edge from its move
+  button, or press M to cycle through them
+- **Labels**: each frame's title, open comments, route and description sit above
+  it in large type, and its notes below, always shown. They zoom with the frame,
+  and only section headings grow as you zoom out
+- **Rename** a section or frame, or change its description or notes, by
+  double-clicking the words. Shift+Enter starts a new line in notes
+- **Delete** the selected item with Delete or Backspace
+- **Full screen**: double-click a frame, or select it and press Enter, to open
+  it as a real, working page below a header like the canvas header. Its section
+  and frame menus jump to another section or frame, L opens the frame menu, ‹ ›
+  or ← → step through the frames in board order, the frame's notes sit behind
+  the info button, and Esc goes back to the canvas
+- **T** switches light and dark
 
-Run `npx mockups serve` and open the address it prints. The sidebar lists every
-page with its states inside. On a state, the bar at the bottom switches mockup
-and state and holds the comment button. Its buttons show their keyboard
-shortcuts on hover. When the bar covers something, ⇅ or M moves it to the top.
+A thin header runs across the top of the board. It goes back to the boards,
+opens the board menu from the board's title, where the board is renamed,
+described or deleted, and opens the frames menu, which lists the frames by
+section with their open comments. Press L to open the frames menu, the arrow
+keys and Enter to pick a frame, and the canvas flies to it. The header's right
+end names the selected frame or section, with Open and Delete, and shows the
+hint while comment mode is on. Full screen swaps it for a header of its own.
 
-## Writing a state
+The theme, the toolbar's side and whether resolved comments show are saved in
+the gitignored `.mockups/.local/options.json`, so every board, tab and reload
+keeps them. The address keeps the board, the view and the selected or
+full-screen frame, so a link or a reload opens the same view.
 
-A state file holds only the page's content. Its first line names the shell that
-wraps it, and a note on the second line says what the state shows:
+The canvas brings its own look, from `@euanmsm/comments`: its own fonts and
+design tokens, so it looks the same in every repo. Only the frames use your
+styles.
+
+## Writing a frame
+
+A frame file holds only the page's content. Its first line names the shell that
+wraps it, and a note on the second line says what the frame shows:
 
 ```html
-<!-- shell: teacher -->
-<!-- note: Helen opened the class from the sidebar. -->
+<!-- shell: app -->
+<!-- note: Helen opened the project from the sidebar. -->
 <header class="page-header__header">
-  <h1 class="page-header__title">Year 11 Biology</h1>
+  <h1 class="page-header__title">Website redesign</h1>
 </header>
-<button class="button__button button__primary button__md">Set recall</button>
+<button class="button__button button__primary button__md">Share</button>
 ```
 
-- **Shells** are the frames around a state, such as the signed-in layout, and
-  live in `.mockups/shells/`. A shell is a whole HTML page with
-  `<!-- content -->` where the state goes. A state with no shell line gets the
-  empty shell, `none`.
-- **Components** use the real component CSS when `cssModules` is set. A class
-  `.x` in a component's `name.module.css` is written as `name__x`.
-- **Anything not in the component library** goes in `page.css`.
-- **No JavaScript** in states. Each state is a still picture of the page.
+- **Shells** are the chrome around a frame, such as your app's header and
+  sidebar, and live in `.mockups/shells/`. Each is a whole HTML page with
+  `<!-- content -->` where the frame goes. A frame with no shell line gets the
+  empty one, `none`.
+- **Components** use the real component CSS, when `config.json` sets
+  `cssModules`. A class `.x` in a component's `name.module.css` is written as
+  `name__x`. Read the component's source to copy its elements and classes.
+- **Anything not in the component library** goes in the board's `board.css`.
+  When two boards need the same piece, it belongs in the component library.
+- **Icons and images** sit in the board's folder. `board.css` and the frames
+  reach them by their file name, such as `url(icon-eye.svg)`.
+- **Data** is typed into the HTML.
+- **No JavaScript** in frames. Each frame is a still picture of the page.
 
-The open page reloads whenever a state, a shell, a page's CSS or state list, or
-any configured stylesheet changes.
+A frame's iframe reloads whenever its HTML changes. Every frame on a board
+reloads when `board.css` or an image changes, and every board when a shell or a
+component stylesheet changes.
 
 ## Comments
 
-Comments belong to one state and never show on another. Claude reads and
-resolves them through the CLI, never by editing a comments file:
+Press C, or the Comment button, then click an element in a frame to pin a note
+to it, or click empty canvas to leave a note on the board. Comments belong to
+one frame and never show on another. To act on them, say "pick up the mockup
+comments", and Claude follows the skill. Comments are only ever changed through
+`npm run comments:mockups`, never by editing a comments file by hand:
 
 ```sh
-npx mockups comments                                   # open comments on the mockups
-npx mockups comments resolve <id> "What changed"
-npx mockups comments storybook                         # open comments on a source
-npx mockups comments storybook resolve <id> "What changed"
+npm run comments:mockups                                  # list every open comment
+npm run comments:mockups -- resolve c_1a2b3c "Made it wider"  # resolve one
 ```
 
-## The comment bar on Storybook and the web app
+A Claude Code session can also receive each new comment as you save it, through
+the `mockups` MCP server `init` adds to `.mcp.json`. The
+[setup guide](docs/setup.md#8-send-comments-straight-to-a-claude-session)
+explains the shell function that turns it on, and connecting a session.
 
-Add the source under `sources` in the config, then add the Vite plugin to that
-dev server. It saves comments under `.mockups/comments/<source>/`, and answers
-only in the dev server, never in a build:
+## The Claude Code skill
 
-```ts
-import { commentsPlugin } from '@euanmsm/mockups/vite';
+The `mockups` skill tells Claude where boards live, how to change them with
+`npm run boards`, how to write a frame and check it by rendering, and how to
+pick up comments, from mockups, Storybook or your app, and from channel
+messages. It loads on its own when Claude is about to change a board, when you
+say to pick up the comments, and on a channel message. You can also run it with
+`/mockups`.
 
-commentsPlugin({
-  source: 'storybook',
-  statePattern: /^\/[a-z0-9-]+$/, // the state paths it accepts
-  loopbackOnly: true, // refuse callers on other computers
-});
+`init` writes it to `.claude/skills/mockups/SKILL.md`. Its first line names the
+package version that wrote it, and each start of `npm run mockups` rewrites it
+when it is missing or differs from the installed package's, printing a line when
+it does. `npx --no-install mockups skill` does the same on demand. To keep your
+own version, delete that first line: the package then leaves the file alone and
+warns at each start.
+
+## The `mockups` command
+
+```
+mockups dev                      start the server
+mockups boards <command> …       make, change, print and render boards
+mockups comments [resolve …]     list the open comments, or resolve one
+mockups init                     set the repo up
+mockups skill                    write or refresh the Claude Code skill
+mockups channel [name=PORT_VAR …]  run the MCP channel server
 ```
 
-Then start the overlay in the page, and tell it which state is showing:
-
-```ts
-import '@euanmsm/mockups/overlay/overlay.css';
-import {
-  hideOverlay,
-  showState,
-  startEmbeddedOverlay,
-} from '@euanmsm/mockups/overlay/embed.js';
-
-await startEmbeddedOverlay({
-  noun: 'story',
-  source: 'storybook',
-  appRoot: document.getElementById('storybook-root'),
-});
-await showState(`/${storyId}`, { file: storyFile });
-// hideOverlay() where there is nothing to comment on, such as a docs page
-```
-
-So that selectors in comments read the same as in the mockups, give the dev
-server the same `name__class` CSS module names:
-
-```ts
-import { readableClassNames } from '@euanmsm/mockups/class-names';
-
-export default {
-  css: { modules: { generateScopedName: readableClassNames() } },
-};
-```
-
-Classes outside `cssModules.dir` also get a short hash, since names like `page`
-repeat across the app.
-
-## Sending comments straight to a Claude session
-
-A Claude Code session can receive each new comment as you save it, and act on it
-straight away. This uses Claude Code channels, which are a research preview: the
-`mockups` MCP server that `init` adds to `.mcp.json` pushes comments into the
-session. It listens to the mockups server and every source in the config.
-
-A session only receives them when started with the channels flag. Add this to
-your `~/.zshrc` so `claude` adds the flag in any repository whose `.mcp.json`
-lists the mockups server, and behaves normally everywhere else:
-
-```zsh
-claude() {
-  local root=$(git rev-parse --show-toplevel 2>/dev/null)
-  if [[ -n $root ]] && grep -q '"mockups"' "$root/.mcp.json" 2>/dev/null; then
-    MOCKUPS_CHANNEL=1 MCP_PROTOCOL_NEGOTIATION=legacy \
-      command claude --dangerously-load-development-channels server:mockups "$@"
-  else
-    command claude "$@"
-  fi
-}
-```
-
-Then click "Connect session" in the comment bar and pick the session. Every
-comment saved after that goes to it, until you disconnect, the session ends or
-the server stops. Comments saved while nothing is connected wait for "pick up
-the mockup comments" as usual.
-
-Gotchas:
-
-- Claude Code shows a warning screen at every start with the flag. It can't be
-  turned off.
-- The desktop app, the IDE extension and `claude -p` don't use the shell
-  function, so their sessions never appear in the list.
-- The mockups server only accepts connections from this computer, because a
-  comment becomes an instruction to a session that can edit files. Set
-  `loopbackOnly` on a source's plugin for the same protection there.
+The npm scripts `init` adds are the usual way in: `npm run mockups`,
+`npm run boards -- <command>` and `npm run comments:mockups`.
 
 ## How it's built
 
-A small Node server with no build step. It serves each state inside its shell,
-the configured stylesheets, the renamed component CSS, the comments API and live
-reload, and loads the comment overlay into every state. The overlay and the
-index page are plain browser JavaScript, served as they are.
-[`plan/PLAN.md`](plan/PLAN.md) and [`plan/future.md`](plan/future.md) record the
-decisions made while it was built inside Curricular.
+A small Node server with no build step. It serves the canvas app, each frame
+inside its shell with the overlay that draws comment pins, your stylesheets, the
+renamed component CSS, the boards and comments APIs and live reload. It listens
+only on `127.0.0.1`, because a comment becomes an instruction to a session that
+can edit files. [`docs/PLAN.md`](docs/PLAN.md) records the decisions and the
+contract between the parts, and [`docs/future.md`](docs/future.md) does the same
+for sending comments to a Claude session.

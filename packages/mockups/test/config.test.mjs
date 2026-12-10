@@ -1,93 +1,143 @@
 // ============================================================================
-// Config — Tests
+// Config Tests
 // ============================================================================
 //
-// Covers finding `.mockups/` from a folder below it, the defaults, sources,
-// rejecting bad settings, and reading a port from its variable or the config.
+// Covers finding `.mockups/config.json` from a folder below it, the settings it
+// turns into, its defaults, the boards folder override, the port, and the
+// errors for a config that is missing or wrong.
 
-import { test, describe, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
+import { afterEach, beforeEach, describe, it } from 'node:test';
+import {
+  DEFAULT_PORT,
+  findMockupsRepo,
+  loadMockups,
+  readPort,
+} from '../server/config.mjs';
 
-import { loadMockups, resolvePort } from '../src/config.mjs';
-import { makeRepo, writeFiles } from './repo.mjs';
+let repo = '';
+const saved = {};
 
-let repo;
+beforeEach(() => {
+  repo = mkdtempSync(join(tmpdir(), 'mockups-config-'));
+  mkdirSync(join(repo, '.mockups'));
+  for (const name of ['MOCKUPS_BOARDS_DIR', 'MOCKUPS_PORT']) {
+    saved[name] = process.env[name];
+    delete process.env[name];
+  }
+});
 
-afterEach(() => repo?.remove());
+afterEach(() => {
+  rmSync(repo, { recursive: true });
+  for (const [name, value] of Object.entries(saved)) {
+    if (value === undefined) delete process.env[name];
+    else process.env[name] = value;
+  }
+});
 
 describe('loadMockups', () => {
-  test('finds .mockups from a folder below the root, with defaults', () => {
-    repo = makeRepo();
-    writeFiles(repo.root, { 'packages/web/src/.keep': '' });
-
-    const mockups = loadMockups(join(repo.root, 'packages/web/src'));
-
-    assert.equal(mockups.repoDir, repo.root);
-    assert.equal(mockups.pagesDir, join(repo.root, '.mockups/pages'));
-    assert.equal(mockups.name, basename(repo.root));
-    assert.deepEqual(mockups.server, {
-      portEnv: 'MOCKUPS_PORT',
-      port: undefined,
+  it('finds the config from a folder below it, with every path absolute', () => {
+    writeConfig({
+      name: 'acme',
+      stylesheets: ['./styles/tokens.css', 'styles/base.css'],
+      cssModules: { dir: 'components', globals: 'styles' },
     });
+    mkdirSync(join(repo, 'a/b'), { recursive: true });
+    const mockups = loadMockups(join(repo, 'a/b'));
+    assert.deepEqual(mockups, {
+      repoDir: repo,
+      mockupsDir: join(repo, '.mockups'),
+      boardsDir: join(repo, '.mockups/boards'),
+      shellsDir: join(repo, '.mockups/shells'),
+      localDir: join(repo, '.mockups/.local'),
+      optionsFile: join(repo, '.mockups/.local/options.json'),
+      name: 'acme',
+      stylesheets: ['styles/tokens.css', 'styles/base.css'],
+      cssModules: {
+        dir: join(repo, 'components'),
+        globals: join(repo, 'styles'),
+      },
+    });
+  });
+
+  it("defaults the name to the folder's, and has no stylesheets or CSS modules", () => {
+    writeConfig({});
+    const mockups = loadMockups(repo);
+    assert.equal(mockups.name, basename(repo));
     assert.deepEqual(mockups.stylesheets, []);
     assert.equal(mockups.cssModules, null);
-    assert.deepEqual(mockups.sources, []);
   });
 
-  test('reads sources with their comments folder and noun', () => {
-    repo = makeRepo({
-      sources: { storybook: { portEnv: 'STORYBOOK_PORT', noun: 'story' } },
+  it('leaves globals null when cssModules names none', () => {
+    writeConfig({ cssModules: { dir: 'components' } });
+    assert.equal(loadMockups(repo).cssModules.globals, null);
+  });
+
+  it('takes the boards folder from MOCKUPS_BOARDS_DIR', () => {
+    writeConfig({});
+    process.env.MOCKUPS_BOARDS_DIR = join(repo, 'elsewhere');
+    assert.equal(loadMockups(repo).boardsDir, join(repo, 'elsewhere'));
+  });
+
+  it('says to run init when there is no config', () => {
+    rmSync(join(repo, '.mockups'), { recursive: true });
+    assert.equal(findMockupsRepo(repo), null);
+    assert.throws(
+      () => loadMockups(repo),
+      (error) => error.message.includes('Run `npx mockups init`'),
+    );
+  });
+
+  for (const [label, config, problem] of [
+    ['invalid JSON', '{', 'is not valid JSON'],
+    ['a list', '[]', 'must hold a JSON object'],
+    ["a name that isn't text", { name: 3 }, '"name" must be a string'],
+    [
+      "stylesheets that aren't a list",
+      { stylesheets: 'a.css' },
+      'list of paths',
+    ],
+    [
+      'a stylesheet outside the repo',
+      { stylesheets: ['../a.css'] },
+      'inside the repo',
+    ],
+    ['an absolute stylesheet', { stylesheets: ['/a.css'] }, 'inside the repo'],
+    ['cssModules with no dir', { cssModules: {} }, 'with a "dir"'],
+  ]) {
+    it(`refuses ${label}`, () => {
+      writeConfig(config);
+      assert.throws(
+        () => loadMockups(repo),
+        (error) => error.message.includes(problem),
+      );
     });
+  }
+});
 
-    const [source] = loadMockups(repo.root).sources;
-
-    assert.deepEqual(source, {
-      name: 'storybook',
-      portEnv: 'STORYBOOK_PORT',
-      port: undefined,
-      noun: 'story',
-      commentsDir: join(repo.root, '.mockups/comments/storybook'),
-    });
+describe('readPort', () => {
+  it('reads MOCKUPS_PORT', () => {
+    process.env.MOCKUPS_PORT = '7001';
+    assert.equal(readPort(), 7001);
   });
 
-  test('says to run init when there is no .mockups folder', () => {
-    assert.throws(() => loadMockups('/'), /npx mockups init/);
-  });
-
-  test('refuses a stylesheet outside the repository', () => {
-    repo = makeRepo({ stylesheets: ['../elsewhere.css'] });
-
-    assert.throws(() => loadMockups(repo.root), /inside the repository/);
-  });
-
-  test('refuses a source named resolve', () => {
-    repo = makeRepo({ sources: { resolve: {} } });
-
-    assert.throws(() => loadMockups(repo.root), /not "resolve"/);
-  });
-
-  test('refuses a port that is not a whole number', () => {
-    repo = makeRepo({ port: '4700' });
-
-    assert.throws(() => loadMockups(repo.root), /positive whole number/);
+  it('falls back to 6008', () => {
+    assert.equal(readPort(), 6008);
+    assert.equal(DEFAULT_PORT, 6008);
   });
 });
 
-describe('resolvePort', () => {
-  test('prefers the variable, then the fixed port', () => {
-    process.env.MOCKUPS_TEST_PORT = '5100';
-
-    assert.equal(
-      resolvePort({ portEnv: 'MOCKUPS_TEST_PORT', port: 4700 }),
-      5100,
-    );
-    assert.equal(
-      resolvePort({ portEnv: 'MOCKUPS_UNSET_PORT', port: 4700 }),
-      4700,
-    );
-    assert.equal(resolvePort({ portEnv: 'MOCKUPS_UNSET_PORT' }), null);
-
-    delete process.env.MOCKUPS_TEST_PORT;
-  });
-});
+/**
+ * Writes the scratch repo's `config.json`.
+ *
+ * @param config - The config, or its raw text
+ */
+function writeConfig(config) {
+  writeFileSync(
+    join(repo, '.mockups/config.json'),
+    typeof config === 'string' ? config : JSON.stringify(config),
+  );
+}

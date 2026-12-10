@@ -1,0 +1,208 @@
+/* The thin bar across the top of the board page, and its board and frames
+   menus. */
+:root {
+  --cv-header-height: 48px;
+}
+.cv-header {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: var(--cv-header-height);
+  padding: 0 var(--mk-space-2);
+  border-bottom: 1px solid var(--mk-border);
+  background: var(--mk-paper);
+  user-select: none;
+}
+.cv-back,
+.cv-header-btn {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--mk-space-1);
+  height: 32px;
+  padding: 0 var(--mk-space-2);
+  border: 0;
+  border-radius: var(--mk-radius-sm);
+  background: transparent;
+  color: var(--mk-ink-2);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.cv-back {
+  padding-left: var(--mk-space-1);
+}
+.cv-back:hover,
+.cv-header-btn:hover,
+.cv-header-btn[aria-expanded='true'] {
+  background: var(--mk-hover);
+  color: var(--mk-ink);
+}
+.cv-header-btn {
+  flex-shrink: 1;
+  min-width: 0;
+}
+.cv-header-btn > .cv-svg:last-child {
+  color: var(--mk-ink-3);
+}
+.cv-header-title {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--mk-ink);
+  font-weight: var(--mk-weight-semibold);
+  text-overflow: ellipsis;
+}
+.cv-header-btn[data-header='board'] {
+  max-width: 360px;
+}
+.cv-header-total {
+  color: var(--mk-ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The selection and the comment mode hint at the right end. */
+.cv-header-end {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--mk-space-2);
+  min-width: 0;
+  padding-left: var(--mk-space-3);
+}
+.cv-header-selection {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+.cv-header-kind {
+  flex: none;
+  margin-right: var(--mk-space-2);
+  color: var(--mk-ink-3);
+  font-size: var(--mk-text-caption);
+  text-transform: capitalize;
+}
+.cv-header-name {
+  min-width: 0;
+  margin-right: var(--mk-space-2);
+  overflow: hidden;
+  font-weight: var(--mk-weight-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cv-header-act {
+  flex: none;
+}
+.cv-header-act[data-act='delete']:hover {
+  background: var(--mk-danger-bg);
+  color: var(--mk-danger);
+}
+.cv-hint {
+  display: none;
+  align-items: center;
+  gap: var(--mk-space-2);
+  min-width: 0;
+  height: 32px;
+  padding: 0 4px 0 var(--mk-space-3);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--cv-comment) 14%, transparent);
+  color: var(--cv-comment);
+  font-weight: var(--mk-weight-medium);
+  white-space: nowrap;
+  overflow: hidden;
+}
+html[data-commenting] .cv-hint {
+  display: flex;
+}
+html[data-commenting] .cv-header-selection {
+  display: none;
+}
+
+/* The header's menus. */
+.cv-menu [data-item]:focus-visible {
+  outline: 2px solid var(--cv-accent);
+  outline-offset: -2px;
+}
+.cv-menu .cv-menu-heading {
+  margin: 0;
+  padding: var(--mk-space-3) var(--mk-space-3) var(--mk-space-1);
+  color: var(--mk-ink-3);
+  font-size: var(--mk-text-eyebrow);
+  font-weight: var(--mk-weight-semibold);
+  letter-spacing: var(--mk-tracking-eyebrow);
+  text-transform: uppercase;
+}
+.cv-menu .cv-menu-heading:first-child {
+  padding-top: var(--mk-space-2);
+}
+.cv-menu .cv-menu-empty {
+  color: var(--mk-ink-3);
+  font-size: var(--mk-text-caption);
+}
+.cv-frames-menu {
+  width: 320px;
+}
+.cv-frames-menu [data-item] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mk-space-2);
+  min-width: 0;
+}
+.cv-frames-menu [aria-current='true'] {
+  background: color-mix(in srgb, var(--cv-accent) 14%, transparent);
+  font-weight: var(--mk-weight-medium);
+}
+.cv-menu-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cv-board-menu {
+  width: 340px;
+}
+.cv-board-menu-head {
+  display: grid;
+  gap: var(--mk-space-1);
+  padding: var(--mk-space-2) var(--mk-space-3) var(--mk-space-3);
+}
+.cv-board-menu-title {
+  margin: 0;
+  font-family: var(--mk-font-heading);
+  font-size: var(--mk-text-h3);
+  line-height: var(--mk-leading-h3);
+  font-weight: var(--mk-weight-semibold);
+  overflow-wrap: anywhere;
+}
+.cv-board-menu .cv-board-menu-desc {
+  padding: 0;
+  color: var(--mk-ink-2);
+  font-size: var(--mk-text-caption);
+  line-height: var(--mk-leading-caption);
+  overflow-wrap: anywhere;
+}
+.cv-board-menu-desc:empty:not([data-editing])::before {
+  content: 'Add a description';
+  color: var(--mk-ink-3);
+}
+.cv-menu-sep {
+  width: 100%;
+  margin: 4px 0;
+  border: 0;
+  border-top: 1px solid var(--mk-border);
+}
+.cv-board-menu [data-item] {
+  display: flex;
+  align-items: center;
+  gap: var(--mk-space-2);
+}
+.cv-menu .cv-menu-danger:hover {
+  background: var(--mk-danger-bg);
+  color: var(--mk-danger);
+}

@@ -1,0 +1,88 @@
+/* The canvas toolbar on the top, left or right edge, and its menu of sides.
+   Left and right stack the buttons as icons. */
+html[data-toolbar='top'] .cv-controls {
+  top: calc(var(--cv-header-height) + var(--mk-space-3));
+  bottom: auto;
+}
+html:is([data-toolbar='left'], [data-toolbar='right']) .cv-controls {
+  top: calc(50% + var(--cv-header-height) / 2);
+  bottom: auto;
+  transform: translateY(-50%);
+}
+html[data-toolbar='right'] .cv-controls {
+  right: var(--mk-space-3);
+  left: auto;
+}
+html[data-toolbar='left'] .cv-controls {
+  left: var(--mk-space-3);
+}
+
+/* Stacked buttons: icon only, separators across. */
+html:is([data-toolbar='left'], [data-toolbar='right']) .cv-controls {
+  flex-direction: column;
+}
+html:is([data-toolbar='left'], [data-toolbar='right']) .cv-controls .cv-sep {
+  width: 20px;
+  height: 1px;
+  margin: var(--mk-space-1) 0;
+}
+html:is([data-toolbar='left'], [data-toolbar='right']) .cv-controls > button {
+  position: relative;
+  width: 32px;
+  max-width: none;
+  padding: 0;
+}
+html:is([data-toolbar='left'], [data-toolbar='right'])
+  .cv-controls
+  > button
+  > :is(span:not(.cv-dot, .cv-count), kbd) {
+  display: none;
+}
+html:is([data-toolbar='left'], [data-toolbar='right'])
+  .cv-controls
+  > .cv-zoom-level {
+  width: auto;
+  min-width: 32px;
+  padding: 0 2px;
+  font-size: var(--mk-text-caption);
+}
+html:is([data-toolbar='left'], [data-toolbar='right'])
+  .cv-controls
+  > .cv-text-btn:not(:has(.cv-svg, .cv-dot)) {
+  height: auto;
+  padding: var(--mk-space-2) 0;
+  writing-mode: vertical-rl;
+}
+.cv-session > .cv-svg {
+  display: none;
+}
+html:is([data-toolbar='left'], [data-toolbar='right'])
+  .cv-controls
+  > .cv-session
+  > .cv-svg {
+  display: block;
+}
+
+/* The move button's icon shows the bar on the current side. */
+html[data-toolbar='right'] [data-act='toolbar-side'] .cv-svg {
+  transform: rotate(-90deg);
+}
+html[data-toolbar='top'] [data-act='toolbar-side'] .cv-svg {
+  transform: rotate(180deg);
+}
+html[data-toolbar='left'] [data-act='toolbar-side'] .cv-svg {
+  transform: rotate(90deg);
+}
+
+/* The menu of sides. */
+.cv-side-menu {
+  min-width: 160px;
+}
+.cv-side-menu p {
+  color: var(--mk-ink-3);
+  font-size: var(--mk-text-caption);
+}
+.cv-side-menu button[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--cv-accent) 14%, transparent);
+  font-weight: var(--mk-weight-medium);
+}

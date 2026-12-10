@@ -1,7 +1,7 @@
 {
   "name": "@euanmsm/mockups",
   "version": "0.1.0",
-  "description": "Page mockups as plain HTML files using a repository's real styles, with comments left in the browser that reach Claude Code",
+  "description": "Boards of mockup frames as plain HTML files using your repo's real styles, on a pan-and-zoom canvas, with comments that reach Claude Code",
   "type": "module",
   "license": "MIT",
   "repository": {
@@ -13,23 +13,32 @@
     "mockups": "bin/mockups.mjs"
   },
   "exports": {
-    "./vite": "./src/vite.mjs",
-    "./class-names": "./src/class-names.mjs",
-    "./overlay/embed.js": "./overlay/embed.js",
-    "./overlay/overlay.css": "./overlay/overlay.css"
+    "./server": "./server/server.mjs",
+    "./config": "./server/config.mjs",
+    "./package.json": "./package.json"
   },
   "files": [
     "bin",
-    "src",
-    "overlay",
     "client",
+    "docs",
+    "scripts",
+    "server",
+    "skill",
     "templates"
   ],
   "engines": {
     "node": ">=22.11"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "1.32.2",
+    "@euanmsm/comments": "^0.0.0",
     "lightningcss": "1.33.0"
+  },
+  "peerDependencies": {
+    "playwright": "*"
+  },
+  "peerDependenciesMeta": {
+    "playwright": {
+      "optional": true
+    }
   }
 }
